@@ -1838,9 +1838,11 @@
           const dy = BOT_Y + (BOT_H - drawH) / 2;
 
           if (state.isMirrored && state.facingMode === 'user') {
+            compositeCtx.save();
             compositeCtx.translate(W, 0);
             compositeCtx.scale(-1, 1);
             compositeCtx.drawImage(cameraVideo, W - dx - drawW, dy, drawW, drawH);
+            compositeCtx.restore();
           } else {
             compositeCtx.drawImage(cameraVideo, dx, dy, drawW, drawH);
           }
