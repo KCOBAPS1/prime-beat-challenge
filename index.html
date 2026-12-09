@@ -1,0 +1,2466 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>英皇書院同學會小學｜質數與合成數 Beat Challenge</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --stage-yellow: #fde68a;
+      --stage-amber: #f59e0b;
+      --beat-green: #16a34a;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow-x: hidden;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 65%, #020617 100%);
+      color: #f8fafc;
+    }
+    .phone-frame {
+      aspect-ratio: 9 / 16;
+      height: min(calc(100dvh - 20px), 860px);
+      max-height: calc(100dvh - 16px);
+      width: auto;
+      max-width: min(100vw - 16px, 490px);
+    }
+    @media (max-width: 520px) {
+      .phone-frame {
+        width: 100vw;
+        height: 100dvh;
+        max-width: 100vw;
+        max-height: 100dvh;
+        aspect-ratio: auto;
+        border-radius: 0 !important;
+      }
+    }
+    .card-cell {
+      transition: transform 0.11s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.1s ease,
+                  background-color 0.18s ease,
+                  box-shadow 0.12s ease,
+                  opacity 0.15s ease;
+    }
+    .card-pop {
+      animation: popIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.55); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .card-active {
+      border-color: #16a34a !important;
+      box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.35), 0 8px 20px rgba(22, 163, 74, 0.25);
+      transform: scale(1.06);
+      z-index: 10;
+    }
+    .mirror-video {
+      transform: scaleX(-1);
+    }
+    .rec-dot {
+      animation: pulseRec 1s infinite;
+    }
+    @keyframes pulseRec {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.85); }
+    }
+    .beat-pulse {
+      animation: beatDot 0.22s ease-out;
+    }
+    @keyframes beatDot {
+      0% { transform: scale(1.45); }
+      100% { transform: scale(1); }
+    }
+    /* Custom scrollbar inside modals */
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 999px; }
+
+    /* Keep composite canvas in layout tree off-screen so iPadOS Safari never suspends captureStream */
+    .offscreen-canvas {
+      position: fixed;
+      left: -9999px;
+      top: -9999px;
+      width: 1px;
+      height: 1px;
+      opacity: 0.01;
+      pointer-events: none;
+    }
+
+    /* Classroom Projection Mode (Full-screen large cards for projector / smartboard) */
+    .projection-mode {
+      width: 100vw !important;
+      height: 100dvh !important;
+      max-width: 100vw !important;
+      max-height: 100dvh !important;
+      aspect-ratio: auto !important;
+      border-radius: 0 !important;
+      border: none !important;
+    }
+    .projection-mode #gameZone {
+      height: 100% !important;
+      padding: 18px 28px 92px 28px !important;
+      border-bottom: none !important;
+    }
+    .projection-mode #cameraZone {
+      display: none !important;
+    }
+    .projection-mode #cardGrid {
+      gap: 18px !important;
+    }
+    .projection-mode .card-num-text {
+      font-size: clamp(3rem, 7vw, 6.2rem) !important;
+    }
+    .projection-mode .card-tag-text {
+      font-size: clamp(0.85rem, 1.5vw, 1.25rem) !important;
+      padding: 2px 10px !important;
+      margin-top: 6px !important;
+    }
+    .projection-mode #phaseBanner {
+      font-size: clamp(0.95rem, 1.8vw, 1.35rem) !important;
+      padding: 6px 20px !important;
+    }
+    .projection-mode #projectionControls {
+      display: flex !important;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center min-h-[100dvh] p-0 sm:p-2 select-none">
+
+  <!-- Main 9:16 Vertical Stage Container -->
+  <main id="appFrame" class="phone-frame relative flex flex-col overflow-hidden bg-slate-950 sm:rounded-[28px] shadow-2xl border border-white/10">
+
+    <!-- ================= TOP GAME ZONE (~38% height) ================= -->
+    <section id="gameZone" class="relative flex flex-col justify-between bg-gradient-to-b from-amber-200 via-amber-100 to-yellow-100 px-3 pt-2.5 pb-3 border-b-4 border-amber-400 shrink-0" style="height: 39%;">
+      <!-- Top Status Header -->
+      <div class="flex items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <img class="school-logo-img w-6 h-7 rounded-md bg-white p-0.5 object-contain shadow-sm border border-amber-300 shrink-0" alt="英皇書院同學會小學 校徽" />
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold tracking-wide shadow-sm shrink-0">
+            <i data-lucide="music" class="w-3 h-3"></i>
+            質合 Beat
+          </span>
+          <span id="roundBadge" class="px-2 py-0.5 rounded-full bg-white/90 text-amber-900 text-[11px] font-bold border border-amber-300 truncate">
+            回合 1 / 3
+          </span>
+          <span id="levelBadge" class="px-2 py-0.5 rounded-full bg-slate-900/85 text-amber-200 text-[11px] font-bold truncate">
+            Lv 2 進階
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="bpmBadge" class="px-2 py-0.5 rounded-full bg-white/90 text-slate-800 text-[11px] font-extrabold border border-amber-300">
+            105 BPM
+          </span>
+          <div id="beatLight" class="w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white shadow-sm"></div>
+        </div>
+      </div>
+
+      <!-- Phase Banner (Countdown / Prompt) -->
+      <div class="flex items-center justify-center my-1">
+        <div id="phaseBanner" class="px-3 py-0.5 rounded-full bg-amber-900/90 text-amber-50 text-xs font-extrabold tracking-wide shadow-sm flex items-center gap-1.5">
+          <span id="phaseText">口令：「質！」／「合！」（預備按下方開始）</span>
+        </div>
+      </div>
+
+      <!-- 2x4 Number Cards Grid -->
+      <div id="cardGrid" class="grid grid-cols-4 grid-rows-2 gap-2 flex-1 min-h-0">
+        <!-- 8 cards injected by JS -->
+      </div>
+
+      <!-- Projection Mode Big Countdown Overlay (shown only in projection mode) -->
+      <div id="projCountdownOverlay" class="pointer-events-none hidden absolute inset-0 z-20 flex items-center justify-center bg-slate-950/35 backdrop-blur-[1px]">
+        <div id="projCountdownText" class="text-8xl sm:text-9xl font-black text-white drop-shadow-[0_8px_24px_rgba(0,0,0,0.75)] tracking-tight">
+          3
+        </div>
+      </div>
+
+      <!-- Projection Mode Floating Controls (shown only when .projection-mode is active) -->
+      <div id="projectionControls" class="hidden absolute bottom-3 inset-x-4 z-30 items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-slate-900/90 border border-white/15 shadow-2xl backdrop-blur-md">
+        <div class="flex items-center gap-2 min-w-0">
+          <div id="projWatermarkWrap" class="hidden items-center gap-1.5 pr-1 min-w-0">
+            <img class="school-logo-img w-6 h-7 rounded bg-white p-0.5 object-contain shrink-0" alt="校徽" />
+            <span id="projWatermarkText" class="text-xs sm:text-sm font-extrabold text-amber-300 truncate max-w-[200px]"></span>
+          </div>
+          <button id="projSettingsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center gap-1.5 border border-white/10 transition active:scale-95">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+            設定
+          </button>
+          <button id="projShareBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
+            <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+            QR 分享
+          </button>
+          <button id="projShuffleBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold flex items-center gap-1.5 border border-white/10 transition active:scale-95">
+            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+            換卡
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="projStartBtn" type="button" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg transition active:scale-95">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            開始全班跟拍
+          </button>
+          <button id="projStopBtn" type="button" class="hidden px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg transition active:scale-95">
+            <span class="w-2.5 h-2.5 rounded-sm bg-white"></span>
+            停止挑戰
+          </button>
+          <button id="exitProjectionBtn" type="button" title="返回 9:16 自拍錄影模式" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
+            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+            自拍模式
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= BOTTOM CAMERA & RECORDING ZONE (~61% height) ================= -->
+    <section id="cameraZone" class="relative flex-1 bg-slate-900 overflow-hidden flex items-center justify-center">
+      <!-- Live Camera Feed -->
+      <video id="cameraVideo" class="w-full h-full object-cover mirror-video hidden" playsinline webkit-playsinline autoplay muted></video>
+
+      <!-- Fallback Studio Preview when camera not yet enabled or denied -->
+      <div id="cameraFallback" class="absolute inset-0 flex flex-col items-center justify-center px-6 text-center bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950">
+        <div class="w-20 h-20 rounded-full bg-indigo-500/20 border-2 border-indigo-400/50 flex items-center justify-center mb-3 shadow-lg">
+          <i data-lucide="camera" class="w-9 h-9 text-indigo-300"></i>
+        </div>
+        <h2 id="cameraFallbackTitle" class="text-base font-extrabold text-white mb-1">開啟前置鏡頭即時自拍錄影</h2>
+        <p id="cameraFallbackDesc" class="text-xs text-slate-300 leading-relaxed max-w-[260px] mb-4">
+          開鏡頭後學生可以望住自己個樣跟拍子答題，並即時將上方數字卡同下方畫面合成一條直度短片。
+        </p>
+        <button id="enableCameraBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-500 hover:bg-indigo-400 active:scale-95 text-white text-xs font-bold shadow-lg transition">
+          <i data-lucide="video" class="w-4 h-4"></i>
+          開啟鏡頭及咪高峰
+        </button>
+        <p class="text-[11px] text-slate-400 mt-3">
+          所有影像只喺本地裝置處理，唔會上傳伺服器；冇鏡頭亦可直接按「純練習」試玩。
+        </p>
+      </div>
+
+      <!-- Top-left REC Indicator (Visible only when recording) -->
+      <div id="recIndicator" class="hidden absolute top-3 left-3 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-600/90 text-white text-xs font-extrabold shadow-md backdrop-blur-sm">
+        <span class="w-2.5 h-2.5 rounded-full bg-white rec-dot"></span>
+        <span>REC</span>
+        <span id="recTimer" class="font-mono text-[11px] ml-0.5">00:00</span>
+      </div>
+
+      <!-- Live School / Class Watermark Badge -->
+      <div id="liveWatermarkBadge" class="hidden pointer-events-none absolute top-3 left-3 z-10 flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-slate-950/65 border border-amber-300/40 text-amber-100 text-[11px] font-extrabold backdrop-blur-md shadow-md">
+        <img class="school-logo-img w-5 h-6 rounded-sm bg-white p-[1px] object-contain shrink-0" alt="校徽" />
+        <span id="liveWatermarkText"></span>
+      </div>
+
+      <!-- Top-right Quick Camera Controls (Hidden during active play) -->
+      <div id="quickCamTools" class="absolute top-3 right-3 z-20 flex flex-col gap-2">
+        <button id="toggleMirrorBtn" type="button" title="切換鏡像" class="w-9 h-9 rounded-full bg-slate-900/70 hover:bg-slate-800/90 text-white border border-white/20 flex items-center justify-center backdrop-blur-md transition active:scale-90">
+          <i data-lucide="flip-horizontal" class="w-4 h-4"></i>
+        </button>
+        <button id="switchCamBtn" type="button" title="切換前後鏡頭" class="w-9 h-9 rounded-full bg-slate-900/70 hover:bg-slate-800/90 text-white border border-white/20 flex items-center justify-center backdrop-blur-md transition active:scale-90">
+          <i data-lucide="switch-camera" class="w-4 h-4"></i>
+        </button>
+        <button id="toggleMuteBtn" type="button" title="開關喇叭節拍聲" class="w-9 h-9 rounded-full bg-slate-900/70 hover:bg-slate-800/90 text-white border border-white/20 flex items-center justify-center backdrop-blur-md transition active:scale-90">
+          <i id="muteIcon" data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+        <button id="toggleProjectionBtn" type="button" title="切換全班投影模式" class="w-9 h-9 rounded-full bg-amber-500/85 hover:bg-amber-400 text-slate-950 border border-amber-200/60 flex items-center justify-center backdrop-blur-md transition active:scale-90 shadow-md">
+          <i data-lucide="monitor" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Big Center Countdown Overlay during Intro Beats 5-8 -->
+      <div id="bigCountdownOverlay" class="pointer-events-none hidden absolute inset-0 z-20 flex items-center justify-center">
+        <div id="bigCountdownText" class="text-6xl font-black text-white drop-shadow-[0_6px_18px_rgba(0,0,0,0.75)] tracking-tight">
+          3
+        </div>
+      </div>
+
+      <!-- Answer Legend Pill during Reveal Phase -->
+      <div id="revealLegend" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950/80 border border-white/15 text-[11px] font-bold backdrop-blur-md whitespace-nowrap">
+        <span class="flex items-center gap-1 text-sky-300"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>質數</span>
+        <span class="flex items-center gap-1 text-orange-300"><span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>合成數</span>
+        <span class="flex items-center gap-1 text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>1 非質非合</span>
+      </div>
+
+      <!-- Bottom Idle Control Dock -->
+      <div id="idleControls" class="absolute bottom-0 inset-x-0 z-20 p-3 pt-8 bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-transparent flex flex-col gap-2">
+        <!-- Mini info row -->
+        <div class="flex items-center justify-between text-[11px] text-slate-200 px-1">
+          <span id="trapStatusPill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 backdrop-blur-sm">
+            模式：2–50 進階（不含 1）
+          </span>
+          <button id="previewDeckBtn" type="button" class="inline-flex items-center gap-1 text-amber-300 hover:text-amber-200 font-bold">
+            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+            換一組卡
+          </button>
+        </div>
+
+        <!-- Primary Action Buttons -->
+        <div class="flex items-center gap-2">
+          <button id="openSettingsBtn" type="button" class="h-12 px-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-700 text-white border border-white/15 flex items-center justify-center gap-1.5 text-xs font-bold backdrop-blur-md transition active:scale-95 shrink-0">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+            設定
+          </button>
+
+          <button id="startRecordBtn" type="button" class="flex-1 h-12 rounded-2xl bg-gradient-to-r from-rose-600 to-red-500 hover:from-rose-500 hover:to-red-400 text-white font-extrabold text-sm shadow-lg shadow-red-900/40 flex items-center justify-center gap-2 transition active:scale-95">
+            <span class="w-3 h-3 rounded-full bg-white"></span>
+            開始挑戰並錄影
+          </button>
+
+          <button id="startPracticeBtn" type="button" title="唔錄影直接練習" class="h-12 px-3.5 rounded-2xl bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            純練習
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Active Challenge Stop Button (Minimal so face isn't blocked) -->
+      <div id="activeControls" class="hidden absolute bottom-4 inset-x-0 z-20 flex justify-center">
+        <button id="stopChallengeBtn" type="button" class="px-5 py-2.5 rounded-full bg-slate-950/75 hover:bg-red-600/90 text-white border border-white/25 text-xs font-extrabold flex items-center gap-2 backdrop-blur-md shadow-xl transition active:scale-95">
+          <span class="w-2.5 h-2.5 rounded-sm bg-red-400"></span>
+          停止挑戰
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= SETTINGS MODAL ================= -->
+    <div id="settingsModal" class="hidden absolute inset-0 z-40 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="w-full max-h-[90%] bg-slate-900 border border-white/15 rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl">
+        <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
+          <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-amber-400"></i>
+            遊戲與出題設定
+          </h3>
+          <button id="closeSettingsBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="p-5 overflow-y-auto custom-scroll space-y-5 text-sm">
+          <!-- Difficulty Level -->
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-2">難度分級（1–100 質數與合成數）</label>
+            <div id="levelOptions" class="grid grid-cols-2 gap-2">
+              <button type="button" data-level="lv1" class="level-opt p-2.5 rounded-xl border text-left transition">
+                <div class="font-extrabold text-xs">Lv 1 入門</div>
+                <div class="text-[11px] opacity-80">範圍 2–20・熟習基礎</div>
+              </button>
+              <button type="button" data-level="lv2" class="level-opt p-2.5 rounded-xl border text-left transition">
+                <div class="font-extrabold text-xs">Lv 2 進階</div>
+                <div class="text-[11px] opacity-80">範圍 2–50・奇合數訓練</div>
+              </button>
+              <button type="button" data-level="lv3" class="level-opt p-2.5 rounded-xl border text-left transition">
+                <div class="font-extrabold text-xs">Lv 3 大師</div>
+                <div class="text-[11px] opacity-80">範圍 2–100・偽質數陷阱</div>
+              </button>
+              <button type="button" data-level="custom" class="level-opt p-2.5 rounded-xl border text-left transition">
+                <div class="font-extrabold text-xs">老師自訂題庫</div>
+                <div class="text-[11px] opacity-80">手動指定 1–100 數字</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Custom Numbers Input (Only shown for custom level) -->
+          <div id="customNumbersBox" class="hidden bg-slate-800/70 p-3 rounded-xl border border-white/10">
+            <label for="customNumbersInput" class="block text-xs font-bold text-amber-300 mb-1">
+              輸入自訂數字（1–100，用逗號或空格分隔，每 8 個為一回合）
+            </label>
+            <textarea id="customNumbersInput" rows="2" class="w-full rounded-lg bg-slate-950 border border-white/15 p-2 text-xs text-white focus:outline-none focus:border-amber-400" placeholder="例如：2, 9, 13, 21, 51, 57, 79, 91">2, 9, 13, 21, 51, 57, 79, 91</textarea>
+            <p id="customNumbersHint" class="text-[11px] text-slate-400 mt-1">已辨識 8 個有效數字（共 1 回合）</p>
+          </div>
+
+          <!-- BPM Slider -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="bpmSlider" class="text-xs font-bold text-slate-300">節拍速度（BPM）</label>
+              <span id="bpmValueLabel" class="text-xs font-extrabold text-amber-300">105 BPM</span>
+            </div>
+            <input id="bpmSlider" type="range" min="80" max="140" step="5" value="105" class="w-full accent-amber-400 cursor-pointer" />
+            <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+              <span>80 慢速</span>
+              <span>105 適中</span>
+              <span>140 極速</span>
+            </div>
+          </div>
+
+          <!-- Rounds Selector -->
+          <div id="roundsSettingRow">
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-bold text-slate-300">挑戰回合數（每回合 8 張卡）</label>
+              <span id="roundsValueLabel" class="text-xs font-extrabold text-amber-300">3 回合</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5" id="roundsButtons">
+              <button type="button" data-rounds="1" class="round-opt py-1.5 rounded-lg border text-xs font-bold">1</button>
+              <button type="button" data-rounds="2" class="round-opt py-1.5 rounded-lg border text-xs font-bold">2</button>
+              <button type="button" data-rounds="3" class="round-opt py-1.5 rounded-lg border text-xs font-bold">3</button>
+              <button type="button" data-rounds="4" class="round-opt py-1.5 rounded-lg border text-xs font-bold">4</button>
+              <button type="button" data-rounds="5" class="round-opt py-1.5 rounded-lg border text-xs font-bold">5</button>
+            </div>
+          </div>
+
+          <!-- Toggles -->
+          <div class="space-y-3 pt-1">
+            <label class="flex items-center justify-between gap-3 cursor-pointer">
+              <div>
+                <div class="text-xs font-bold text-white">加入「1」號陷阱模式</div>
+                <div class="text-[11px] text-slate-400">1 既非質數亦非合成數，見到要大叫「唔係！」</div>
+              </div>
+              <input id="trapOneToggle" type="checkbox" class="w-5 h-5 accent-amber-400 rounded cursor-pointer" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 cursor-pointer">
+              <div>
+                <div class="text-xs font-bold text-white">每回合後自動揭曉答案</div>
+                <div class="text-[11px] text-slate-400">作答完停頓 4 拍著色核對（藍=質數、橙=合成數）</div>
+              </div>
+              <input id="revealToggle" type="checkbox" checked class="w-5 h-5 accent-emerald-500 rounded cursor-pointer" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 cursor-pointer">
+              <div>
+                <div class="text-xs font-bold text-white">每回合自動加速（+8 BPM）</div>
+                <div class="text-[11px] text-slate-400">越玩越快，提升緊張感與反應挑戰</div>
+              </div>
+              <input id="speedUpToggle" type="checkbox" class="w-5 h-5 accent-rose-500 rounded cursor-pointer" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 cursor-pointer">
+              <div>
+                <div class="text-xs font-bold text-white">短片 Reels 裝飾與卡片陰影</div>
+                <div class="text-[11px] text-slate-400">於錄影畫面加入立體陰影及動感音符／星星裝飾</div>
+              </div>
+              <input id="reelsDecoToggle" type="checkbox" checked class="w-5 h-5 accent-indigo-400 rounded cursor-pointer" />
+            </label>
+          </div>
+
+          <!-- Voice Countdown Mode -->
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">前奏倒數語音提示（3, 2, 1, GO!）</label>
+            <div id="voiceModeButtons" class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-voice="sfx" class="voice-opt py-1.5 px-2 rounded-lg border text-xs font-bold transition">純節拍音效</button>
+              <button type="button" data-voice="zh-HK" class="voice-opt py-1.5 px-2 rounded-lg border text-xs font-bold transition">粵語語音</button>
+              <button type="button" data-voice="en-US" class="voice-opt py-1.5 px-2 rounded-lg border text-xs font-bold transition">英語語音</button>
+            </div>
+          </div>
+
+          <!-- School / Class Watermark -->
+          <div>
+            <label for="schoolWatermarkInput" class="block text-xs font-bold text-slate-300 mb-1.5">校本／班別水印（會配搭校徽顯示於畫面及成品影片）</label>
+            <input id="schoolWatermarkInput" type="text" maxlength="28" class="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" placeholder="例：英皇書院同學會小學 4A（留空則不顯示）" />
+          </div>
+        </div>
+
+        <div class="p-4 border-t border-white/10 bg-slate-900 flex gap-2">
+          <button id="openShareFromSettingsBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0">
+            <i data-lucide="qr-code" class="w-4 h-4"></i>
+            分享題庫 / QR
+          </button>
+          <button id="saveSettingsBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm transition active:scale-95">
+            套用設定並重新抽卡
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SHARE & QR CODE MODAL ================= -->
+    <div id="shareModal" class="hidden absolute inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="w-full max-w-[360px] max-h-[92%] bg-slate-900 border border-white/15 rounded-3xl flex flex-col overflow-hidden shadow-2xl">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-white/10">
+          <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+            <i data-lucide="qr-code" class="w-4 h-4 text-indigo-400"></i>
+            分享題庫連結與 QR Code
+          </h3>
+          <button id="closeShareBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="p-4 overflow-y-auto custom-scroll flex flex-col items-center gap-3 text-center">
+          <p class="text-[11px] text-slate-300 leading-relaxed">
+            學生用 iPad 相機掃描下方 QR Code，即可直接載入你設定嘅難度、自訂數字、BPM 同校本水印！
+          </p>
+
+          <div class="p-3 rounded-2xl bg-white shadow-lg">
+            <canvas id="qrCanvas" width="200" height="200" class="block w-[180px] h-[180px]"></canvas>
+          </div>
+
+          <div id="shareSummaryText" class="w-full px-3 py-2 rounded-xl bg-slate-800/80 border border-white/10 text-[11px] text-amber-200 font-bold leading-relaxed">
+          </div>
+
+          <div class="w-full flex items-center gap-1.5">
+            <input id="shareUrlInput" type="text" readonly class="flex-1 rounded-xl bg-slate-950 border border-white/15 px-2.5 py-2 text-[11px] text-slate-300 font-mono focus:outline-none" />
+            <button id="copyShareUrlBtn" type="button" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shrink-0 transition active:scale-95">
+              複製
+            </button>
+          </div>
+
+          <button id="downloadQrBtn" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition active:scale-95">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            下載 QR Code 圖片（方便貼入簡報／工作紙）
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= RESULT & VIDEO REVIEW MODAL ================= -->
+    <div id="resultModal" class="hidden absolute inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3">
+      <div class="w-full max-h-[94%] bg-slate-900 border border-white/15 rounded-3xl flex flex-col overflow-hidden shadow-2xl">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-white/10">
+          <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+            <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
+            <span id="resultTitle">挑戰完成！影片已合成</span>
+          </h3>
+          <button id="closeResultBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="p-4 overflow-y-auto custom-scroll space-y-4">
+          <!-- Recorded Video Preview -->
+          <div id="videoReviewContainer" class="hidden flex flex-col items-center gap-2">
+            <video id="recordedVideoPlayer" class="w-full max-h-[340px] rounded-2xl bg-black border border-white/15" controls playsinline></video>
+            <div class="w-full flex gap-2">
+              <a id="downloadVideoBtn" href="#" download="prime-beat-challenge.mp4" class="flex-1 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                下載短片
+              </a>
+              <button id="shareVideoBtn" type="button" class="hidden flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition active:scale-95">
+                <i data-lucide="share" class="w-4 h-4"></i>
+                儲存至相片／分享
+              </button>
+            </div>
+            <p id="videoFormatNote" class="text-[11px] text-slate-400 text-center"></p>
+          </div>
+
+          <!-- Practice mode notice when no video recorded -->
+          <div id="practiceSummaryBanner" class="hidden p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-xs text-emerald-200 text-center font-semibold">
+            純練習模式完成！你可以核對以下所有題目答案，或者直接按「再玩並錄影」。
+          </div>
+
+          <!-- Round-by-round Answer Sheet -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-extrabold text-slate-200">本局題目與標準答案總覽</span>
+              <div class="flex items-center gap-2 text-[10px] font-bold">
+                <span class="text-sky-300">● 質數</span>
+                <span class="text-orange-300">● 合成數</span>
+                <span class="text-slate-400">● 1 非質非合</span>
+              </div>
+            </div>
+            <div id="answerSummaryList" class="space-y-2.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3.5 border-t border-white/10 bg-slate-900 flex gap-2">
+          <button id="playAgainBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs transition active:scale-95">
+            再玩一局（重新抽卡）
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute top-14 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-full bg-slate-900/95 border border-amber-400/50 text-amber-100 text-xs font-bold shadow-xl whitespace-nowrap">
+    </div>
+
+  </main>
+
+  <!-- Off-screen 9:16 Composite Canvas for Real-time Recording (720 x 1280) -->
+  <canvas id="compositeCanvas" width="720" height="1280" class="offscreen-canvas"></canvas>
+
+  <script>
+    (() => {
+      // ===================== MATH ENGINE =====================
+      function isPrime(n) {
+        if (n < 2) return false;
+        if (n === 2) return true;
+        if (n % 2 === 0) return false;
+        const limit = Math.floor(Math.sqrt(n));
+        for (let i = 3; i <= limit; i += 2) {
+          if (n % i === 0) return false;
+        }
+        return true;
+      }
+
+      function classifyNumber(n) {
+        if (n === 1) return 'neither';
+        return isPrime(n) ? 'prime' : 'composite';
+      }
+
+      function getClassLabel(type) {
+        if (type === 'prime') return '質數';
+        if (type === 'composite') return '合成數';
+        return '非質非合';
+      }
+
+      const LEVEL_CONFIG = {
+        lv1: { name: 'Lv 1 入門', min: 2, max: 20, defaultBpm: 95, desc: '2–20 入門' },
+        lv2: { name: 'Lv 2 進階', min: 2, max: 50, defaultBpm: 105, desc: '2–50 進階' },
+        lv3: { name: 'Lv 3 大師', min: 2, max: 100, defaultBpm: 115, desc: '2–100 大師' },
+        custom: { name: '自訂題庫', min: 1, max: 100, defaultBpm: 105, desc: '老師自訂' }
+      };
+
+      const LV2_ODD_COMPOSITES = [9, 15, 21, 25, 27, 33, 35, 39, 45, 49];
+      const LV3_FAKE_PRIMES = [51, 57, 63, 69, 77, 81, 87, 91, 93, 99, 27, 39, 49];
+      const LV3_HARD_PRIMES = [53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 37, 41, 43, 47];
+
+      function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function pickUnique(pool, count, excludeSet) {
+        const filtered = shuffle(pool.filter(n => !excludeSet.has(n)));
+        const picked = [];
+        for (let i = 0; i < filtered.length && picked.length < count; i++) {
+          picked.push(filtered[i]);
+          excludeSet.add(filtered[i]);
+        }
+        return picked;
+      }
+
+      function generateRoundDeck(level, includeTrapOne) {
+        const cfg = LEVEL_CONFIG[level] || LEVEL_CONFIG.lv2;
+        const primesPool = [];
+        const compositesPool = [];
+        for (let n = cfg.min; n <= cfg.max; n++) {
+          if (isPrime(n)) primesPool.push(n);
+          else if (n > 1) compositesPool.push(n);
+        }
+
+        const used = new Set();
+        const deck = [];
+
+        if (includeTrapOne) {
+          deck.push(1);
+          used.add(1);
+        }
+
+        const targetPrimes = includeTrapOne ? 3 : (Math.random() < 0.5 ? 3 : 4);
+        const targetComposites = 8 - deck.length - targetPrimes;
+
+        if (level === 'lv3') {
+          const hardP = pickUnique(LV3_HARD_PRIMES, Math.min(2, targetPrimes), used);
+          deck.push(...hardP);
+          deck.push(...pickUnique(primesPool, targetPrimes - hardP.length, used));
+
+          const fakeP = pickUnique(LV3_FAKE_PRIMES, Math.min(3, targetComposites), used);
+          deck.push(...fakeP);
+          deck.push(...pickUnique(compositesPool, targetComposites - fakeP.length, used));
+        } else if (level === 'lv2') {
+          deck.push(...pickUnique(primesPool, targetPrimes, used));
+          const oddC = pickUnique(LV2_ODD_COMPOSITES, Math.min(2, targetComposites), used);
+          deck.push(...oddC);
+          deck.push(...pickUnique(compositesPool, targetComposites - oddC.length, used));
+        } else {
+          deck.push(...pickUnique(primesPool, targetPrimes, used));
+          deck.push(...pickUnique(compositesPool, targetComposites, used));
+        }
+
+        return shuffle(deck).slice(0, 8);
+      }
+
+      function parseCustomNumbers(raw) {
+        return raw
+          .split(/[\s,，、;；]+/)
+          .map(s => parseInt(s.trim(), 10))
+          .filter(n => !Number.isNaN(n) && n >= 1 && n <= 100);
+      }
+
+      function buildAllRounds(state) {
+        if (state.level === 'custom') {
+          const nums = parseCustomNumbers(state.customRaw);
+          if (nums.length === 0) {
+            return [generateRoundDeck('lv2', state.trapOne)];
+          }
+          const rounds = [];
+          for (let i = 0; i < nums.length; i += 8) {
+            const chunk = nums.slice(i, i + 8);
+            while (chunk.length < 8) {
+              const pad = Math.floor(Math.random() * 99) + 2;
+              chunk.push(pad);
+            }
+            rounds.push(chunk);
+          }
+          return rounds;
+        }
+        const rounds = [];
+        for (let r = 0; r < state.totalRounds; r++) {
+          rounds.push(generateRoundDeck(state.level, state.trapOne));
+        }
+        return rounds;
+      }
+
+      // ===================== SCHOOL BRANDING & LOGO =====================
+      const DEFAULT_SCHOOL_NAME = '英皇書院同學會小學';
+      const SCHOOL_LOGO_DATA_URI = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAASABIAAD/4QBARXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAAqACAAQAAAABAAAAp6ADAAQAAAABAAAAyAAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/+IB2ElDQ19QUk9GSUxFAAEBAAAByAAAAAAEMAAAbW50clJHQiBYWVogB+AAAQABAAAAAAAAYWNzcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJZGVzYwAAAPAAAAAkclhZWgAAARQAAAAUZ1hZWgAAASgAAAAUYlhZWgAAATwAAAAUd3RwdAAAAVAAAAAUclRSQwAAAWQAAAAoZ1RSQwAAAWQAAAAoYlRSQwAAAWQAAAAoY3BydAAAAYwAAAA8bWx1YwAAAAAAAAABAAAADGVuVVMAAAAIAAAAHABzAFIARwBCWFlaIAAAAAAAAG+iAAA49QAAA5BYWVogAAAAAAAAYpkAALeFAAAY2lhZWiAAAAAAAAAkoAAAD4QAALbPWFlaIAAAAAAAAPbWAAEAAAAA0y1wYXJhAAAAAAAEAAAAAmZmAADypwAADVkAABPQAAAKWwAAAAAAAAAAbWx1YwAAAAAAAAABAAAADGVuVVMAAAAgAAAAHABHAG8AbwBnAGwAZQAgAEkAbgBjAC4AIAAyADAAMQA2/8AAEQgAyACnAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMAAQEBAQEBAgEBAgMCAgIDBAMDAwMEBgQEBAQEBgcGBgYGBgYHBwcHBwcHBwgICAgICAkJCQkJCwsLCwsLCwsLC//bAEMBAgICAwMDBQMDBQsIBggLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLC//dAAQAC//aAAwDAQACEQMRAD8A/sP/AGtP+Cl/7Df7Cuu6P4a/ay+INl4LvtfhluNPiuobiUzxQFVkYeRFIAFLKDnHWvko/wDBw1/wRoVN7/HXSAvqbO//APkavI/+CtP/AASD+On/AAUA/aB+GX7Q3wH+KNn8ONX+HFreQRm6006iJ2upI3+ZCwRkwm1kdWDA81+ev7Rf/BJn/goZ8LPgt42+Lvi34s/DfXbPStIvb680+XwLEYrqNI2Z49rStGu4ZAIX5e1Ou5x9l9XpKd1716jg077JeymmrWd+bfSy3BW1u/w/4KP1lX/g4b/4IzvgJ8dtIOfSzvz/AO21Kf8Ag4a/4Izh/Lb47aOG9DaX+f8A0mr8Ff8Agnb/AMES/wBu/UP2S/DXxD+Fnxt8Jaf4Z+IFlbeIoNF1TwqL8ac12vmeVBK0odEG7BVWCnA4r2P42/8ABuB+3B8eJfD+peKvjb4I07VvC9z9q03VNI8H/Yr6Js52tPHNudMjO19wz0FbuPLjpUJ017FNpT9q77aXh7FW10aTdlqm9hfZvfXtb9bn7En/AIOF/wDgjUE8z/heukbfX7Hf/wDyNUa/8HDn/BGZxlPjtpDfSzvz/wC21fnt/wAOVf8AgpjPcxX2p/HH4d3txGio0k/gWMiXaAMvGJBGxIHzfLgnqK+aPhF/wbTftv8AwH+Kuu/Fb4T/AB48H6RL4k3/AG/Sk8JCTSX39dlo8pjjweVMe0qemK58NOpKjWdejGNRK8EqzcZO+qb9gnHTVPld9mkOS1Vnp6f8E/aBv+Dhv/gjRGB5vx00lM9N1nfjP/ktTl/4OGf+CNT/AHPjppJ+lnf/APyLX5S/Fr/g3t/bo+N/w51D4WfEX4wfDq90rUQNzDwSFuIXX7rwzed5kTj+8hGe+RVT4Mf8G+X/AAUP+B/w2s/hP4c/aB8Iano+nOzWg1bwj9rnhVgPkWZpRIYxjIUsQD0p88vqntPZL23Nbl9q7ONviUvY7305WlpqpPYNOa19PT/gn6xf8RDv/BGTcUHx30csO32S/wA/+k1P/wCIhn/gjUEMh+OmkgDubO/x/wCk1fix8Yf+DZ79tT4zfErQfjDqvxw8GaH4m8OhRa6hofhH+z5XCHK+eI5ds2OmZATjg8V9Ozf8EU/+Cld7cm81X42/Dm9kddkvn+A4mjlGNp3x+aIzkdRtwaMTOUaVKdCjGUmnzxdZrld9En7BqSa1v7rW3L1HG12m/TT/AIJ+gCf8HEn/AARlkm8lPjnpR4yWFlf7fz+zVZf/AIOGv+CM8Y3SfHXSF+tnfj/22r8NvhD/AMGu/wC2T8BPjJe/G74Q/Hrwtouo6i0huLGPwsZNMdJfvR/ZJJXjCZOVAA29sV9G+Ov+CB/7fHxJ8F6p4A8a/F/4b3+l6vEYZ45fAyswB6NGxm3RuDyHTBFb41wp4mEcNTU6TUbt1XGSb+JcvsWny9Gpe9/dJhdp8zs/T/gn6cj/AIOHf+CM5xt+Ouktn+7Z35/9tqR/+Dh//gjMg+b466SD/d+x3+fy+y1+O37Of/BuH+31+y/4Nvfh38Of2g/Ct1od7KJ/smreFPtwhkHeF5JTJGD3Ctg9xVH9on/g2m/bM/ac0vSLP4jfGnwPbXOgzm4sr/SvCBsb6NjgkGeOcOy5AIViQCOMVcVS/tB0ZRX1a+lRVHzWto3D2K1vo0pPTVN7BryX+12t+tz9mR/wcOf8Ea2+78cdLP8A25X/AP8AI1In/Bw9/wAEY5DtT476OT7Wl/8A/I1fjx4a/wCCav7Wr/FmP9llP2qvhfrXxD8OaZDcz6TceEoZNVWzXASWdElUtkEZZlycgnOefJ/Ef/Bqv+1nrfx8H7SmhfHXwp4Z8UidbrdofhY2Vp5w6t9mSXycP/Gu3a3ORU4CPPOcMdTVNcrcWqjkpPon+4i1F/zWduzCeluV3+X/AAT95z/wcK/8EaVTzG+O2jhfU2l+P/bWox/wcNf8EZ25T47aOw9RaX5/9ta/PW5/4Iof8FJb+ea41X40fDW8+0oyTpP4DjkilWQbWDRGXyyGB5G3FfGfgX/g3t/ap/YM0fxn8YdO/aR8FeGPCtxBNfa3BqfhcTaVbxr8xkSOaU+SVAwvlkHHyjPSubDyqToVZVaMY1Vbkj7ZtS195OXsLxstV7rvtoOSSas9PT/gn7qt/wAHDf8AwRnRgr/HbSAT0Bs78Z/8lacP+Dhn/gjSwyvx10gj2s7/AP8Akav4RNM8aftD/wDBQT4lWP7MGl674UfwrrHiKCz0TxW/heOxv/MDbVu7bazTwrx0EnzDqK/qh0n/AIIh/wDBS+x0ywsL74+eBNSk0+GOBLm78ExtNIsfCmUrKodvVmGW75rOpWqKnaFGLqptSj7Z6aJqzVBp3u01o4tdb6ejjcoxeDhRqYqDhGrHng2vijdq9ua9rrTufvn+yP8At/fsgft36ZrGs/sleNrXxraeH5Y4NQltIp4lgklUsinzo4ySQM8ZFfYlfjd/wSc/4JnfET/gnvqPxO8Q/ErxLoPiDUfiRqdrqcq+HNHGi2UEkEZjbFursilydx2ADPav2RrefLf3dtOt7O2qvZXs9L2V+x5x/9D+/ivj/wD4KB/8mP8AxY/7FbVP/RD19gV8ff8ABQT/AJMe+LH/AGKuqf8Aoh60o/xI+qA/iD/4LXfF74s/Cj/gkD+xZP8ACzxRq3huS70O2Sd9LvJbQyqtkpAcxMu4Dtmv5Sv+GxP2uCwkb4peLSy9D/bN3n/0bX9OP/Be3/lD3+xIf+oLb/8ApEtfyAV+2cI4PD1MA5VKcW+eWrSb3PIxU5Kej6I+jx+2P+14P+aqeLv/AAdXf/x2j/hsb9rvOf8Ahafi7/wdXf8A8dr5wor6j+zsJ/z5j/4Cv8jm9tP+Zn0gP2x/2vB/zVTxcf8AuNXf/wAcqo37XX7V7sZH+J/iwk9SdZu//jtfPVFH9nYT/nzH/wABX+Qe1n/Mz6Li/bB/a2gG2D4o+LUB9NZu/wD47Un/AA2P+15/0VXxd/4Orv8A+OV84UUf2dhP+fMf/AV/kHtp/wAzPo//AIbH/a8/6Kr4u/8AB1d//HKP+Gx/2vP+iq+Lv/B1d/8AxyvnCv08/wCCWn/BLT48f8FRfjzD8M/hrC+neGtOdJNf1+RCbewtyeQDjDTMOETv1PFcuMpZdhaMq9enBRX91f5FwnVm+WLZ9F/8EuPgB/wU2/4Kh/HqD4ZfDL4m+MdP8Oae6SeINfl1a8Nvp9uTyM+Zh5nHCJnJPJ4r/Qa/aE+OWi/8Ehv2R/CfwG/Z/wBC134tfEfWUk0/wpoU082oanrF7Eoee5uJGLyCKMHfIRwMhRjOR8v/ALRXi/xl/wAEIP2Zvh98BP8Agm3+ztqfxUg1KZoL+5sklkf7SAP3120CPI0srdC2EUcZr8Jf28f2zv22f2Fv23/2ev8AgpR+3BaR2/ijxFDqcU3w908g22ieHT5SNErudzXjljI5ZsblC5HNflddSzfFRqU6cY0ve5IKycmk3Zpa623dtNEenF+zjZvXqz8tfgt/wVk/bL/Y5/4LHXv7YP7d2h6hD4m1BzpPirRbu1NlPbaXMVCpBEQMCBVVox/GBgk5zX+nz+z/APtCfB/9qH4WaT8Z/gXr1p4j8OazCs1td2cgkX5hkq4BJR16MrYIPBFf5vv7VMP7bX/BzL+0b4l+OX7N/gC00DwF8N9MuItPvNQUQSSxQqZBBLcorme7lwSsSkpHnGQOTv8A/BCn/glB48+L/wAOfGn7VX7T/wASvEfwe+B2ii4gv/7J1SXSDqzWpIuPMkB2rbpgozAFnbhenPp57lmDxOGhXqzjRrU1GMoL3t/hjZa3/pmdKc4ycUrp9T/QH8VftUa58Pvjb4m8H/Enwdd+Hvhz4Y0BNbm+IF7cxJpDNk+Zb7T84eMDJOefTpn+Dv8A4Kt/8FS/Hf8AwVd+JDeBvAM1zofwD8OXR+xWZzHN4iuISR9quAORCD/q48kY5PJrzz9vP9v+4/bj0zSf2Wf2d47/AML/ALM3w/2Wmk2VxPLJe+ImtvlW4u5ZHd3hBBMaluQcnJ6fG8EFvawJa2saxRRqFVFGAAOgAr8ez3OY4K+Hwr/e7N/y/i/ffW3w9Ndv6c8H/CCWYOGd53C1Ba04P7faUv7nZfa9N/rT9gi3gh/bM+FVvbosccfiOxVVUYAAY4AFf6b6fcH0r/Mm/YNI/wCG0fhb/wBjJZf+hGv9NlPuD6VwcN/wJ+v6EfSQSWc4KKWio/8At8h1FFFfRn86H//R/v4r4+/4KC/8mP8AxY/7FbVP/RD19g18ff8ABQT/AJMe+LH/AGKuqf8Aoh60pfHH1QH8H/8AwXtO7/gj3+xGR/0Bbf8A9IVr+QCv6/f+C9nH/BHn9iPn/mC2/wD6RLX8gVfuvBn/ACLv+35/meNjP4nyCiiivqzkCiiigAoor9RP+CV3/BK748f8FRvjvB8OvhzC+m+FtOkSTxB4glX/AEextyeVU9HmcfcQfU8Vy4zGUcLRlXrytFFwg5OyIv8Aglj/AMEsvjx/wVG+PMHw3+G8EmneGNOdJPEHiCRCbewtyeQD0aZxwiD6niv9PD9mx/8AgmV/wS48F+H/ANijwN418KeDtRQIo0++1S2h1O+unABmnDuHaSQ9N2PRa/OD9ubVPBH/AAR//Y2+G3/BP39gU2ng/wAX/FPVoPDmnazMAJ4jNhbnUJmGC8+CdrHgE4Hav5Jv+C83/BHLwj/wTGj8HfEpfizf/EDxF49nmbUYdZhVb1p0G6S4WVCdyFjj5/m9zX5bXrPiDEQjiKrp05X9nFK97byfQ9OMfYQbirvqf6odvPDdQrc27B0cBlZTkEHoQR2r+b7/AIOCP+CLfiD/AIKjeHvCXxK+HnjTSfBuu+Abe9SV9d3pp81nPtcl5YwxiKFCdxUrg84xX4Cf8EIf+Dj34veB/GngP9hb9q+CHX/CF3JFoukeIA0n9pWTudsKXBZis0YOFB2qyjHJFf1O/tg6z+yf/wAFGPBnib4UeM/G1zovgP4LeJop/iTbXST6daX1vawvILWSZlUSwFyjNsJDbdvUivnp5fjclx8ZSdmtVJLmTT0289rPqbqcKsGfAn/Bt1490v4Uf8EsfGHhX4zX2k6X4a+G/iDW7CbxFayr/Z9zaxsWluFnxiRVJYB8ZbA4Jr+dX9v79vaX9t+Ox/Zd/Zzim8Mfsx+BpfJ0uyXMU/iOeBj/AKVcdG8otlkQ4znJyTxq/t1ftu2f7fGqaZ+yL+xX4aHgX9mjwxeCDR9A0i3+yP4jvFbAmkhj/wCWJfJjQjJzluScfOHxU+CXjn4AeI4/h38QbKLTNQht4pTZxSpJ5KSKCqt5ZIRgOqnkd6+I4r4uoUMbUw2HmliKl5WvrFdWl/Nrq9o3tvt/Rng/4T08dUpZnntlStzU6T+Kpb7TW/s1/wCTem/l0EEFtAlraoI4o1CoqjAVR0AqWiivzhtvVn9nRiopRirJH1l+wgCf20PhZ7eJbL/0I1/puJ9wfSv8yX9g7/k9H4W/9jJZf+hGv9NpPuD6V9pw1/An6/ofxz9JL/kdYP8A69f+3yHUUUV9Gfzkf//S/v4r4/8A+CgfP7D/AMWB/wBStqn/AKIevsCvj7/goJ/yY/8AFf8A7FbVP/Sd60o/xI+qE9j+D/8A4L2j/jT3+xJn/oC2/wD6RLX8gFf1/wD/AAXtz/w57/Yj/wCwLb/+kK1/IBX7pwZ/yLv+35fmePjP4nyCiiivrDkCiiv1O/4JU/8ABKb47f8ABUb45ReB/AkL6V4O0qRJPEPiKVD9nsoOpRSeGndfuJ+J4rlxuNo4SjKvXlaKLhBzfLEZ/wAEp/8AglX8cv8AgqV8eYfh34Bjk0vwppjpJ4h8QOmYbGAn7q5wHmccIg+p4r/Suj+Gvin/AIJOfs1+F/gD/wAE6P2fb74o20ass/2TVbHS2+1Y5uLyW6ZWkaRuSUU46cV+OfxL/wCC1f8AwTO/4IZ+BbL9iz9ivwNd/EY+HG8jVbvTJktrL7cOJDc35jkE9yTywRSF6ZGMV95f8Ez/APg5G/Yu/wCCh/jO3+Dur2l18M/Hd6dtlpesTJNb3zf3be6UIrP/ALDKjHtmvyHP8RmmYWxs8O/q0dou+3dpNP8AyPWoxp0/cT94/j2/4Lw/CL/gs/r3xbsf2zf27PBbeGtDgZItEGg3kV/p+hqG3JE0kDuUl3AEyPgM3Q9q+7/+Cef/AAWb/Yx/aZ+P/wAMPih/wVNvbbRfFvwx0C40Cz1DUbJr7SdS84jy7p9qyfZ7hAMMXUo3UMDX+gN8QvAHgz4qeCdT+HnxA06DVtF1q3e1vLS5QSRTRSDBVlYEH+hr/ON/Ys/4IAeA/jb+3B8XvGfx4vm8M/s6/CjX7yOS7klFsL9YGL/Z0mfAWKJeJJB2+UcmurL83wWNwM6WNj7N0l7rho7S0sk76v8AHfQmdOcJ3hrfufcv7QH7Of7H/wDwU4/4K4eE/wBoL9iKbR9N+FHwqs4da+IPjPS7cWmkNPav5yRo+2OOSYquGZc4HWvlf/grj/wVJ1T/AIKifEST4M/BeWfSPgT4WvG8xo8xv4ovIiAs0owp+zx4/dqwOc5PbH6VWmhRf8FZL2H9nX9mnR2+Ff7FXgOf7Ky6TF/Z8/jS5tzjEZUKfsgI5chi55JJNfUWp/8ABD/9hyezjsPDkOuaJDCu2OO1vgyKB0AEkbV/LXin9JXhfhvMI5FVrTliKcbNwSn7K7u1Jpr94+qXwL+9t+qeG2U5QsdHHZ/GToxd1GMbqb6c12vdXaz5vTf8Dfhb4k+H37HvwYg+Ing/ULHVvib4mtWg02G2Kyx+HrBxgykrkC6ccKMgxj3r4L1DUL7Vb2bUtTme4uLhzJLLIxZ3djksxOSSTX7w/tv/APBLz9lv9kv4N3vxUg8aa4LxnEGn6fcLbyG5uG6LkIjBQOWIBwK/BMjk18VwJnmWZ5QrZxl05VPaSac5xcW7bRSa+GN7aX1u23Js/t3hDHYDH0quOwTlJylZylHl0W0YrblirJJdbt6sSijrRX3h9gfWn7B2f+G0fhZj/oZLL/0I1/ptJ9wfSv8AMm/YN/5PR+Fv/YyWX/oRr/TZT7g+lfa8N/wJ+v6H8cfSS/5HWD/69f8At8h1FFFfRn85H//T/v4r4+/4KCf8mP8AxX/7FbVP/RD19g18f/8ABQP/AJMf+LH/AGK2qf8Aoh60o/xI+qBn8H//AAXv/wCUPn7Ef/YFt/8A0hWv4/6/r/8A+C9uf+HPn7Ef/YFt/wD0hWv5AK/dODP+Rd/2/L8zxsb/ABPkFFFfpp/wS5/4Jc/Hv/gqL8e4Phb8LYW07w/YMk2v+IJ0Y2un22eckcNK44jjzljzwATX0eMxlHC0ZV68rRW7OeEHJ8qIv+CXv/BLz4//APBUT49QfCz4UWzWOgaeyTa/r8yE2unWpPJzkB5W6Rxg5J56Amv7v/8AgqX4U8Gf8ESf+CI2sfCn9iWzOgy6jLbaNNqiD/TJ574bLi7lk5JmdVwDnCjhcAV+h3/BP2X9hb9i/wCJsv8AwSX/AGWNI1BfEPgzRItd12+WzDQSNOQolvLsEbriUkFVwQFwAQOK+kP+Clv7Evhv/goJ+xv4w/Zm12VbafWLbzNOuW6W99DloXPXgNwfY1+MZrxHPG5hRniYtUIyTUe6v8T73R69OgoQajufjf8A8EFPFH7Ef/BQX/gk1pv7Mvijw5o+sT+HoJNM8VaLdQo0zzyEsLpuN5aXO4Sg7gR1zX8in/BbL/gkB8SP+CRXx+074vfBO5u5/hvqt6Lrw/qqk+fpt5G28W0rg53Jj925PzD3r4t0y6/4KHf8EPf2vRqf2fUvAvi3RJijebHIdN1W1Bxg9I7iCQcjBOM9jX9UniT9u/4/f8HDX7KVh+z9qfwdHw48Gafdwal46+IesXONDsbWy+eU2LSIrNM4zhSx2Z5Jr6P6vXyvGPG4eop4Sq7yu1pf56vtbfYxuqkeSStJH9AH7Jf7X/7U/wAS/wBlz4C/tC3+k6F/wgms+G/t3j7XtXvzaXGn+RHhZYUICuHK5YnPWvyK8a6/4t/4LYfEu5+HfwqtrjwL+x74X1KR7yazQ2c3jm/R8yBcBGFpuGWbkP15JrnNB8K/FX/gtre6P+x1+y42ofD39ir4ZiHSdS12Lda3nix7IbfKtTj/AFBIyTkrzk5OBXret/8ABCH/AIKD/sSSHWf+CUX7RF22h27M8fgnx4PtenhevlxyhXQZ6Z8mM/7XevxbxAy3OcTk+Jw3DOJp4fHTuoSqKVoRbd9YqXLUs7Rbi1Hffb1cHUpRqxliItwW9uv/AAD9j/B3gvwn8OfCmneA/AmnwaTo2kwJbWdnbII4oYoxhVVR/knmujyBye3NfgDe/wDBXb9qr9jPUU8I/wDBWH9nnX/BMSOIv+Eu8KxHU9DmxwXznCA9cCVmH92v1e/Zl/bc/ZO/bC0T+2v2bvHeleKNqq0lrBMEvYd3QSWz7ZkP1XFf5D8feC3G3DVWeLz3AzdNtt1o/vKcm3q3Ui5JN/3mn3R+jYTM8LXtClP5bP7j+W//AIKn/tL+Mfjx+0hfeHdStrvS9D8Lu1np1ldxtA5xw8zI4BzIRkHH3cV8x/CrQfgp4T8KP8VfjLMuuymRotM8MWs/ly3MidZbuRPmhgB6KMPJ2wOa/tQ/aA/Za+An7SXh+TR/jR4ftr/y0Pl3uPJu7fA6pOuHUDrgnHtX8Qf7R3hP4W+BPjP4g8IfBnU7jWPDunXTwW13chQ8mw4bBQ4ZQeA2BuHOBX9ZeDvG2W8Q5RDI8vw88M8PGKly6pryqKzTk9Xopb2fU/qzw/4hwmbYCOT4anOi6UVzcu0l19/eLk99L72fVdD8Wf2mfE3xT8LQ+A08PeHPDmi20wmjt9G0uG2k3AYG6fBmcAH+Jznqa+bqKK/dcFgMPhKfscNDljvbze77ts/U8JgqGFp+yw8OWO/z7vuz61/YN/5PR+Fv/YyWX/oRr/TZT7g+lf5k37Bv/J6Pwt/7GSy/9CNf6bKfcH0r9A4b/gT9f0P5C+kl/wAjrB/9ev8A2+Q6iiivoz+cj//U/v4r4/8A+Cgf/Jj/AMV/+xW1T/0Q9fYFfH//AAUD/wCTH/ix/wBitqn/AKIetKPxx9UB/B9/wXs/5Q9/sR/9gW3/APSFa/kAr+v7/gvZ/wAoev2I/wDsC2//AKQrX4gf8Er/APglr8dv+Covx+t/hn8N4JNP8MadJHJ4i8QOhNvp1sTyAcYaZxkRx5yTycAE1+1cMYyjhcolXrytFSn+Z5OKg5VrRK//AAS4/wCCW/x6/wCCovx7t/hd8MIG0/w7YMk3iDxBKhNtp1qTzzwHmYcRxg5J54AJr+yv9sb9sDw1/wAEfbL4cf8ABGX/AIJRaRY2fxM8Wvaw3Gv6kqy/Y5L9/LFzOCCJrmVskbxsjUDAIwK/pm/Yq/Ym+An7BHwG0r9nr9nzShp2j6au+aZ8Nc3tyw+e4nfgvI5/ADgACv4Av+Dp39mv42fs5/8ABSHTP22PD32mHRfFsFlJp2qwg7bTU9OGPKLYwrYVXUdxn0r5ijmqz7NFSr6Ukm4RezlbTm797fI6PZexp3W/Vn6tfEP4RftW/wDBAX9q3RP+CjHxW8Y638dfBPxAtItD+KWqzxBbuyuGYGO5jRchbeMgCMEjGNpxuGP7A/g38bvhX8f/AIW6T8ZPhDrltrvhrXLdbmzvrZw0bo4zyf4WXoytgqeDzX8s/wDwTR/4OSv2Mv2wvgNJ8D/+CkmoaV4N8Wx2LWmpzawiromtwbdrMGbcEkcffiYAE8qew+Kf2Ev+Cc/w2/bHs/jr8Uf2fvjT4m+Df7JUPi2e3j8O6ZcldP1W0so45Lm4E87fuIGY4G0E7MDPFePj8BUqKX9op06lOy5uW8ZK9kkl1XS2jW9rG0JrTk1TP649D/aD+Efxj8TfEXwr8VPBF5o2k/DG4CXOseK9Pij0u7jMfmNPaSylg8Sj7zYFfzi/Gnx18TP+C8njXUPgn8GLu8+Hn7JPhW5e0vdU05Ft7vxZeQnBS2G3atqjd8EN3BpfFfjXxr/wWo8S2n7O3wUlv/DP7Hvw8aHTr7UyzpeeMp7HCrDDIcsbQbfmbPzdT1Ar9afGPxR/ZS/Yd+FFhpvj7X9C+HHhXRrZYLG3u50tUEUYwFijJ3uf90Ek1/HXjn461eH6r4Y4Qi6ubT0bgnP2F+yV71nulZ8l7u7sl9NlOUqsvrGJ0prvpf8A4B+M3gP9gj/gr/8A8E2dNSz/AOCavx3tvGfgyxYtB4I8a2yLCsecmOKX51Un1RoMnk19GeDf+Dkzx7+zrrkHgH/grB+z/wCJfhVdEiM6/pEbalpEpHBcZ2kL3/dyS8etYvhv/g4S/wCCa3iDx0vhe91vW9F0a4kMNp4m1LSpYNEupF4IjnyzAD1aNRX64+EPG/wc/aE8B/2z4C1fR/G3hu+T5pLOWK/tJAw6MAWXn0YA1+YYb6RHiVwlGkvEHI5VaU0mqkqboVGv8cY+zlLupQ5u7R3zyXA4hv6nWs+17r/M+mP2cf24/wBh/wDbr8Jvc/s+eO9A8c2VzHiexjmR51Vhys1rKBIvuGSvzu/bC/4N2v8Agnb+1NrEvxD8FaNdfCXxyGaSHX/Bkp09xKed0lupEL89wqN/tV8U/tD/APBB79gD43a4fHvgrRr74V+LFYyxav4NuTp7LL1DGD5oevPyKh96+ZvGXj//AILdf8Eh/DD+NNA+K/h79oL4aWZCLp3jZjaa3Gi9Ehm3K8rkHoJZDx9yv6B4C+kTwTxNVhhcFjJYbE1NPZV48vM39lTjzU5f9vON+x5Vbh/GxkoQp87e3Lq/u3+65c/aK/4J9f8ABwV+yp8Ida+HHwK+Iun/ALRHga6t2t/Jv40svE8FseqxyOf3hK/Kf3zsR91RX8wcHjiPwZ8UE+EP7Vem6j8HtZ8zypz4lsZ0hib1JVC5X/aCEV/ZB+yj/wAHW37FfxMurTwZ+15oGsfBfxFLhJJdQj+16QX6ZW4jAkRT/wBNIgB/eNfuzcWX7C//AAUc+ExWceE/i94RvEwSpt9TgXcP7w3NG34qwPvX6jLgzJ6EasqeBhQlVd3UoxjDmlb4mknTk/8At3XufU8LeIvEHDDqYfCTsn8UJxu77dUpJr1t5H+f/p37NvwM1bTBqmkfH3wPdI4yhj+2sh/4ELfA/KvnT4l+A7r4a+MLnwhd6hYaq1uFZbrTJxc20quAysjgDPB5BAIPBr+pH9qL/g0//ZH8ZX154y/Yq8Xa38Hddky8dmkralo5fsDFKfOVT3AlIHYdq/nf/aX/AOCT/wDwVu/Ykea88ffDtPin4YtwznW/Be+6dYx/FJbbFlQgcnMeP9qvmKfAeNp1HOhj/bx/lnGFOS9LJRfpd37I/e+EPH3A1ZqGeznTb68sZQv3vCMZL0cZepP+wZ/yej8Lf+xksv8A0I1/psp9wfSv8uP/AIJrfE3w34+/bT+G9vpSXFreWHiexju7O7iMM8D7j8rqehr/AFHE+4PpXu5HhqtCFSlXi4yT1T32PgvpAZnhMwzHAYvBVVUpSo6Si7p+/IdRRRXun4Af/9X+/ivj/wD4KB/8mP8AxY/7FbVP/RD19gV8ff8ABQT/AJMf+K//AGK2qf8Aoh60o/xI+qA/lz/ae/4Jg/G3/gqP+wJ+w58IfhmF0/Q9O0S0uvEOtS48uwsvsaAsFzl5G6RqOp64FfqMP2if2Ev+CKv7HXxN+GX7OugfaYfgbp1jPq0KsFl1DV9UDeQk8/JaeUgMxwQikAADAr5gb/gtn+zB/wAEw/8AglT8GNC8Uvc+IviFdeAtKk0/QdNiMjIz24Ecl1KcRwRFv7zb2/hU1/Lv/wAE2P2gfBf/AAUh+MGr/sZ/tw+Il0PRfit40/4TfxJqhumhn1mWzicW2lRHGI9zMuxi2cKFUZxX2WDy3FYrDyqYi/1anK9l1vK8nbrpp8zmnUjGVl8TP7vP+CWX/BWD4ef8FEv2LZ/2svFtlbeAf7Cup7HX4ru6X7HaSQAOZBcSbB5RRgctgg5zX1x+038H/wBk/wDbN/Zp1Hwf+0HFpXiP4da5ai5ku5bhFtREBuS4iuVYBNv3lkVhj1r/ADaPiq/7Umi/shfFv9iz9hT4SeNrn4La38TJdmtPazz3DxW6hEsZI0TfhnUMXcYKhQfmJr+rn/gj9+wZ+3x8F/2S4PgX/wAFLtc8Na58BdQ8Kzs/g/VIM3+ktNJ5ht7mcgDyhGWZhvYITjgiubNclo4VPGUa6j7/ALsb+8lo+j+JdnYdOq5Pla6bnwt4g/4M7/2V7jxb/wALN0D47arafDUqb5raSztpphaAbztvxIIym3pIYTxzz1r87/2rf+Ci/wCy78UvF+g/8Euf2QbTxE37OPw9C2txofhC1e61jxvqETncglGNts7jLyMQZOSARtFfvh/ZviH/AILO69D+yh+yqLn4d/sY/DyRdL1bWtLzaTeLHtcD+ztOYZIsU4EkuPn7HoD+9P7K/wCwh+yN+xR4ZHhX9l/wDo/hCAqBLNZ24+1T4AGZbhsyyE453Ma48xzOtiKEqOOrTlK1o8rUXC/W9n79tmtY7pp7XTpxi7wSP5rPhL8DP+C5X7VvhfTPh58HfDPh79jX4TWMCW1mtyF1LxD9kAwAkQ3CN8ddwiOepzX6F/s6/wDBuT+wj8NvE8XxY/aWfWPjz493CWXWfG1093EZRzlLQEQhQeiuHxX77Xt5ZadayX2oypBBEpZ5JGCoqjqSTwB9a/E/9sP/AIODf+Cav7IOpz+Cp/FzfEDxhGTGnh/wfH/aly0v9xpEIgQ54IMm4elfE8N8K5Zk6nDIsFCi5XcpQV5yvu6lR3qS7tykzqrYipU/iyb/AC+S2P1X8Vfs8/Anxx8Oj8IfGHg7RdT8LGLyRpFxYQvZLHjACwldi4HTaBjtX4P/ABl/4Ntf2ZtM8SzfFf8A4J+eM/En7O3jIkyLJ4du5J9LkfqBLaTOcpn+FXA9q+XD/wAHBn/BRrRtTPxs8UfsY+I4vgxJylxFMza8kXXzngxgKR2Mar/t1+mP7Hv/AAcHf8Exv2xLyHwro/jceCPFMhEbaH4tj/su5EvdFkcmBznjCy7j6V6uHq0sZRq08NUhXpq8ZqMoVYp9YzScl8pIzknFpyTT6br7j8wtY8Zf8F6P+Cf87w/tGfDfS/2lvA1mMv4h8GMLXWkhXq0lphS7Y5IEJz/fr8IP2/8A/gpx8Ov23PjZaWmjTah4cs9DtRBBoevwmxu7e5fmYOjEqXyAMg9BX+mJYahYapaR6hpsyXEEyho5ImDoynoVYZBB9RXxH+15/wAE1P2H/wBunSX079pv4c6R4iujG0cepGEQalDnvHdR7ZVI7fMR7V+dUPB/gyhmv9tYTL44fE2a5qXux13fsn7ifS8OTRs+44N48xvD+PhjoQjV5U1ad+u9pLVO3V39D/NN1TRdH8QWbWWt20V3buPuTIHUj8f6Vj6D+zt8U/ghdWfxx/Z7v/FPwxu5W8211nRnuLe3lwf73COueq7sHuK/pJ/ae/4NRviH4Fll8Sf8E6/izLFAu518NeNCZ7cAdEiuoUyM9Bvi47tX4tfEG4/4Klf8Evr2TSf2iPB3ijwRpJco+qaO51Hw/cj1bY0kOD3VwGx1Fe7iMnz/AAC9pkNaNTXWPM43XZx1u/RTR+/z8UODeKaKo5xhIU63/T5e7/27WgnKPq0kfY/7N3/BxD/wVh/Zmlh0z456fo/x28OQ4DTMq6dq6xjriWFVR2x/fif61/Q/+yj/AMHOX/BM79oma38L/FDWr34ReJ5WEZ07xXbtDDvOBhbuLfBjJ6uye4FfytaR+1H+xl+1d8Or688c6dD4f8dW1u0llrHhWFI7W+lA4S9sjjYzHjzIgo74r4f8R+FPC3i2A2fijT4L+PGMTIGI+hPI/A1z5XxtWrSnQzjL5UqsHaVvdv5reMl6KD7pM82v4E5bm9GWKyHESpNdJtVab/wVIu7XrzNbNI/rJ/4KV3nww8Sf8Fb/ANnXx78LpNLvrXWEsJn1DSzFIl3/AKVLtcyxZEnHAJJ4r+uNPuD6V/lx/wDBNT4Y+Fvhx+2j8NovCazQwXPiaxbyXlLxx4Y8ID90V/qOJ9wfSvewGIpV51qlFtxbVrqz2W6u/wAz8u8TeHcTkdLK8sxlvaQpSvyu61qzas7Lo+w6iiivSPyo/9b+/ivj/wD4KB/8mP8AxY/7FbVP/RD19gV8f/8ABQP/AJMf+LH/AGK2qf8Aoh60o/xI+qA8B/4Jx/C74dfFH/glj8H/AAd8QtDsda0zV/A2lQXlteQJNHPG1uoKuGByMH8K/gh/4L+f8EOdV/4JsePk/aK/Z6Sa4+EniG8xGmcy6FeOcrAzA5MTHPlPjK/dPOCf9Br/AIJSjH/BNf4Gj/qTNJ/9ELVP/gpf+yH4W/bb/Z4T4IfEvVYNH8FvqtjqXiO4lbYx07T5BPIiOflQvsCl2OFUk9q+gybO6uXY5zT/AHbbUl3V/wA10Ma1JTjbqfzLf8G8nxT/AOC0v7RXw6sPiD8W/ifFoXwC8Jkot9r2mwXepalFb4Lw29xJtkWJFGGnkLBcYXJ6foH428U/FP8A4LzfFfUfgr8Kru78K/sl+E7/AOz+IvEdszQ3fjW6t2G6ysmOCtkrcSy4IfHHYH8T/wDgo5/wWm+Cnxs8aWn7BP7L+iaxcfs6+Co0sdSt/CIFnL4l+y/KLGO6b5LXTzj95KEdpecAg8+N+Nf+Cr3/AAUy+OnhXSv2df2df7L+AXgW3jj07SfDngS3M2qLAOEiF4clWPcwqpJJJ5rlzzNcLQqzxeI5KL3S091b3aWrl1u1Zfl9Rw9wTnecK2X4ac4dZtWgvWcrRsvU/uY+Kn7T/wCwL/wTI+DWl+GPib4p0D4aeFtBtktNO0zequsUY+VIbaPdM5P+yhJPJ5NfjP4r/wCC7H7VH7WN9c+Gf+CS3wC1LxZppJhHjjxqTouixt/fjhcpLKoGCPnDH+7X8n95+yfcfA39ojRb79oNxrXiya8t7q/vNZ1FNWvYtzgn7Q7O4ifHJVvmHev7Avip/wAFW/2JPhBbLpNr4l/4SK4t02JaaFCbhFxxtDjbEv8A31X81+JfjLmOVQw1LhDK3jqtdSaqPmdOKVtXGG976N1IrTZn3uJ8HM1w0cM3JVXVTdqKc0knbWVrfdp5s+O/Ef8AwS2/bY/bgvI9d/4Kn/tEatrulyMJH8F+CQdJ0ZP9hn6yAdNxj3H+9X6Ufsx/sEfsdfsc6alj+zr8P9K0C4VQrX4iE9/Jju9zLulJ/wCBAfSvgv4J/wDBZ7wh8bP2g9D+Edp4Ql0TR9ZlNut/eXQeYSkfJmNVCgMeD8xr9sjEwOK/hfxi498TcRVp4PivFTp06keZUYOMKVr21jTtFtf3ry7srG8HVMjqQp4vD8k5K6u03b1u7egonmD+YGO7rnPNfEf7UP8AwTl/Yk/bJs5I/wBoH4eaXqt86kDU4IhaaihPdbmHa+f94sPUV9jpq+jyas2gx3cDX6R+a1sJFMwj/vFM7gvvjFcx8TfiF4Z+EfgHVviR4znW303R7Z7iZ2OMhRwo92PAr8b4dzPPcszClVyetUo4iTSi4OUZO70s1Z6/iYSwka7VGUOZvZW3vsfg9o3/AASX/br/AGH76XxH/wAErP2j9Y0TTo3MqeD/ABh/p+lyY6JvwYwD0yYQf9rvWn4I/wCDmn4+fsk/Euf4Cf8ABV74Ntpuo6ZIkNz4h8GTC6tsEf6w2zswIPB+SbOM/LnivkrTv+C4/wC1DpHi2+vZ9L0TVdEmuXa2tJ4Hhljgz8q+bG4JOO5U818T/tw/tV+HP2xPiJYfE+08Mnw5qAsxa6hF54uIp2Q/KynYp6cYbP1r/TXwy4u8ScHio4LjanSxeGcNKq5Y1YyVrKUo8rlfVXlCWvU+5wn0fsXXxKp4m9GEou0ouM0pbpSi2nbppbU/u6/ZG/4Kk/sE/tzabHdfs2fEjStbvGAL6ZM5s9RjJ7Na3Ajlz9FI9Ca+8ryx0/VbOXTtRgjuLeZSkkUqh0dT1DKcgj2Nf5I/xL/ZP8P282meKNd0abw/d6jAl9p+o6e/2d5I26Ojx/KSCOf4geDzX2x+zZ/wVN/4K2fsRpFp3wq+JQ+JXhq1CqmheNA16VjX+GK4ZxMnHAAlwPSv6EwWd5VjYqVCtyN9J2t8pxuvvUT43iDwR4ky+LrYWEcTS/mpO7/8Aev/AIDzH9if7ZH/AAbpf8Ezv2u7i58U23hNvhx4rmLONa8IOunyGVv4pYNpgk55PyBj/er+br9pj/g3G/4Kb/syxza3+zZ4h0z45eHYcsLG6xpmtog7KJH8qU49JMk9Fr9O/wBl3/g7N/Z3165tfCH7dngDWfhPqrbUbU7VG1TSHfoTlEE0Y7/dkAHVq/pc+AP7W/7MX7VXhxfFX7OfjzRPGlkyhmbSryO4eMN08yNW3xn2dQa9rE06kqSWJgqlPo37y+Ult8pH57luc5xkOJbwdWpQqrdax/8AAovR/NH+ch+wV/wsfQv29vh54E+L3gzWfA/iLSfE1it1p+sW7QONzHlCwG4ZB5AxX+nsn3B9K/l0/wCCu4U/8FZ/2Z9vXFt/6WS1/UWn3B9K8LBUaVKpWhRjyxurK97aLq9T6/xEz7G5zhcpzDMJKVWVKSbSSvarNLRabLoOooor0D8xP//X/v4r4+/4KCf8mP8AxX/7FbVP/RD19g18f/8ABQNd/wCxB8V1H/Qrap/6IetKXxx9UDPKv+CXus6ZoH/BML4La1rVxHa2tr4I0uaaWVgiIiW6lmZjgAAckmv4+f8Ags1/wWa8W/8ABQnxlqf7Hv7Huqz6Z8HdKla28SeIbYlH16RTg28DcEWwOQSD+86n5evxv8fv+Cs/xT/a3/Y2+F/7AH7M93feF/h34U8L6bp3jHWBmC51W5ihUPaRYOVgUghuR5nf5Rz8e6D4f0bwro8GgaBbrbWluNqIvH4n1J7k1y57m0cslOENcQ72XSC7v+92XTd6n7r4R+EtTPqkc0zOLjgovRdarXRf3F1fXZdWSeHvD+ieFtIg0HQIVtbS3UKkaDA/H1J7k19XfDX9o5vgt4Oa3+E2h2+meLrpZI7jxNNIbi7jifjZaIwCW5I4Zxuc9iK+YqK/JMfhKWNTji1zpu7Tbs3/AHtfeXk7p9T+0KuV4SpQhhpU17ONrRWkbLZNKya8np5Fu8vbzULyW9v5XuJ52MkkkjF3dm5JZjySe5Nez/s3/DHSvjJ8bfD/AMMtcmltrTVrjyZJIcb1G0n5c5HUV4cp2sGr6Y/ZO+Kvw++Cnxq074p/EWzvb630iOaW2gsioZrooRHv3EfICfmxzXHnTrwy+u8JFuooS5ErX5rPlt03sLNJVYYGs8Mm5qL5Ut720t8zyHUZb/4c/EadtBnaO50PUX+zy9GDW8hCnjvxzX69/HD/AILY/HHxd4Ls/CHwcsY/C0wtI4r7U5StxdyShQHMQ27YgSMg8t9K/GfxRrMniPxHqHiGVfLa/uZbgpnO0ysWx+GawCARivLzTg7Kc4nhcRm+GjVqUfh5ldJtK91s9ut0cGP4bwGZSoVsxoqc6a0vtd2vdbPVdbo+7Z/Gn7Rv7JPxa8J/tFv4gl1TV/E1hHq6Xc0ryi6glJDwzFyd3TBHQdq+vf8Agoz/AMFLdF/ah+E3hn4cfC4z2VvdRrea/C4K4uF4EAOPmUH5sjivj349/Hb4d/FX9lr4WeBLDzR4p8Hpc2V6Hjwn2djmMq/8WT27V8MnI4rwsBwjgszxGEzjNMKo4vDSqRi0rJxUpRg7dVa0o9nsePguG8PjquHzLH0OXEUJTirJRTSk1FtW1SVnECc0DrSUV+jH259P+FviZ4T139n3W/g/8Sp38/SJF1HwxOFLtFPI2Li3yAcRyrh+eAyn1r5gBOc0UVx4XBU8PKrKntOXM10Ta1t2va78231OXDYSFCVR072m+a3RNpXt2va7822QXtpZ6lbNZ6jDHcQuMFJVDqfwORXlunfCHT/BviaPx98GdY1TwD4hgbfDqOg3ctpIjdc/u2U49QCK9Zor2sFmWKwcubC1XD0ej9Vs/meZnfDOU5xT9nmeFhVX95K69Jbr5NH3D+yH8fP2ufjx+2v8HZf2svHknxAuNA1uxsNJvrmFI7pLXzGcrM6KDI25j8zFj71/pWp9wfSv8yT9g7/k9P4WZ/6GWy/9CNf6bafdA9hX2GTYupiY1K9X4m9bJJbLorI/jzxzyHB5NjMBl+Xx5aUaTsm27XqTb1d31HUUUV7R+Fn/0P7+K8u+Nvwu0742/CTxH8ItXuZLO08SafcadNPEAZI47hCjMoPGQDxmvUajlljhQyTMEUdSTgCheQH8uHhz/g1u/Z/8JaBb+HPD3xM1q3t7VAiAWNv1A6n5uSTya/KP9tT/AIIf/tYfsrxXXi7wLEfiL4Ttw0jXmlwsL2CMc5mtfmbAHVoy49QK/vhGqaaRn7RH/wB9ikN/pbHLTRH/AIEK8vFZPhq93KNpPW/W/wCp+o8P+MPE2VVIcuI9pSikvZzScbLorWcfkz/KAZWR2jcEMhKspGCpHUEHkEehptf6KH7ZP/BK/wDYx/bNW41vxjpUeg+J5Fwmu6M6W11u7eav+rmH/XRSfQiv5Lf20v8AgjH+1T+yjJc+JvCduPiF4RiJYaho6l7qCP1uLUZdcd2j3r9OlfLYzIsRRvKHvR8t/uP6d4O8bsizrloYt/V676Tfut/3Z6L5Ss/U/O74P/COx+KEt1bzauLe9UCLT9LtIGvNS1K6k4SKCBMfLn78jMFUep4r0u5/Z88B+FNB1rSvipr2u6B450dnifQ10Brq3aZP4PtaT4X/AGiU4PY12H7DX7Teqfs9eLdbm0zVrbQo9R0bUohqCwobsTm3cQJHOVMkeZMY2Ffmxk19Z/AL9q3xh4P+FHij4ia3+0DfXeo3nh24tV0LVLm6GpRao5GxrYN5kciY5EodWHIK1hh6FCUI83xa3v8A5XWp9BnWbZzRxNX6vrRvT5OW7cnLpdUppR0fNfXa0ls/z7/ZU+Aml/tHfGzSvhFrniCPwyupPsEzwPczO/aOGFB80h7biqjua+7vAf8AwSY8S/EH4r6t4YtvEl7o3hLTRIn9ualotwkn2hN37looy6A/LksJduOnPFfHv7GPxg0b4dftceFvjR8VdUkitdPvXvb69kDSysxRsnA5Zyx/E96/caH9u/8AZb/4UB4j+HMPjtf7R8S38ep/aLixdI7YTM2YmWO4eRpFHLFcqOnXit8uw+FqU71bXTfWzemnU8Hj3OuJ8FmCp5UpOnOEFpT51GTk1Jp8ju0kt312PwH+GX7Ot78Vv2lrH9nHwprdtNLqOpNp0OpiGTyG25/eeWwWTt90gHNfpZb/APBFPx/ceGpfE8fim/EcOpDS/JbwxeCdpScCRUEhJh9ZOntX57/D3X7L4JftVW3ifwT44tIYNIvHuYPEKWjzwEMpbi3cFmJzt2t371+nNj8adT1D4a3Mfhr4ofCeKG8nttYttM1LT47OQ6gzHzXnTY5R4xyDuO7NTg6OHal7WN3d9f8AgnTxdm3EVGrh3leIUKcoQu3TbvJt3b/dvl0tppbW6XX8bfGPwX8beE/i9qnwVW2e91vTLyWzMUKHdI8WSSqnkcDOD0r6t+F//BN34zfE/VtfsLfWdE0yDwvZR32pz3U0x8mOaPfGAkcLM5Y/LhckHnGBT/i/8Zfh34A/bei+Nfhi/X4g28EkN3qkquLe2vbqSLbcJA0SJthySEO3OK/Rnxj8VP2JfGmnSX0njrT9F/4SbxFZz2djFA12NKhW2SN/tEk0b4RWwPMGc4OelGGwmHlKfPLZ97aepXEHFGe0KGFeFote0ppuSpuTU7rmTjurRu1dJfdY/Anx34M1H4f+Kbvwlq00M9xZttd4N/lnPIx5iI35qK5CvvX9uLxJ4S/ac/bf1w/s03j+M01V4LexFpFtluGt4kjconGVyud2AuOeK/U79jf/AIIHXXjOO08Z/tkeNLHw1p8gWQaDpN7DJqDd9s85zHF7qgdvcVlDKq9WrKFCN4pvXp956WN8SsoynK6GLziso1pwjJ01rO7Wq5d1r/NZH8+Pw9+HHj34seLbXwH8MtHvNf1q9bbDZWMLTTN74UHA9WOAO9f0N/s5/wDBtz8cviF4THiL9oXxnb+AruYBodOsrYanOgP/AD2cyRxq3+yhfHrX9Q/7O3wO/ZB/ZT8JL4N+BNjoegWpAEskU0bXE5H8U0zsZJCfVmPtgV9Er4/8BKMLrNgB7XMf/wAVX0mE4cpU9a/vP8D+ceLfpAZxj5Olk0fq9LvpKb9W1ZeiXzP5z/gb/wAG5ei/BX4zeF/i/F8X7vUm8NajDqAtG0aOJZjCc7C4uWK59cGv6X1GAB6VyB+IPgMc/wBtWH/gTH/8VXUWl3a39ul5ZSLNFINyujBlYHuCMg17NDC0qC5aUbJn47n3EuZ51VhXzSu6s4qybtor3tol1LFFFFbnhH//0f7+K5Hx74H8L/EvwbqfgDxrZR6jpOsW0lpd20oyksMqlWU/UGuuooTA/wA+5v8Agi5+xb+zL/wUpu/2TP26rnxNbeBfijO1x8MfE1hrEtnbrLn59LuvvgSruAjckbgB6nH7ar/wan/8EvW5F3474/6mKX/4ivXP+Dh3xN+z9qf7Hdv8BfHujS+JfiP461KCx+Hum6eQuorrm4eVcwvyY0hJzI+Mbfl719aav+1Jon/BLP8A4J3eFfiJ/wAFF/GZ1LWvD2lWtjqeoW0DSz6jqWz5YYkX78hwE3EgMQWJGTXv1cfjasKc6dSSlLSyb1tpdLz2fnsZqMVdWPzsn/4NVP8AglxbRNPc33jmNEBZmbxHKAAOpJ2cV+BX7Uf/AAT/AP8Agl/rPxWu/wBjr/gld4e8d/HP4woxhvJ7fxJOvh3QuzSXt5tVG2d0R8Z4JzxX0r4n/wCCmjf8FmvE0+nfHP8AaC8M/st/s6LO0M3h+PXYIfGGvwjhluSHIt4nHG04Hs/Wv3w/ZQ/bQ/4II/sR/Cy0+Dv7M/xc+HHhjRLYDetvq1t51zIBgy3EpbfLIe7OT7YFbe3x2H/iznKfa7svVrf0XzfQVoy2SP5Pf+CQf/BG7w34r/b7+OX7Dv7TOtzPrvgTw/bTRanocrCOC9meFmKrMuJVAk2neoB6jHWvov8AbI/4Infth/srSXfiXwxYHx/4SgBkGpaQhNxFGM/6+1yZFIHJMe9fevpL/gnR+3N+xr4S/wCC7/7UXxy8U/FHwxpvg3xLpVrHpOtXWpwQ2N66m3ysMzsEcja2QpPQ1/TY3/BWH/gmIwx/wv8A8A/Ua/Z//Ha8bifJVjsQqtSm+dxhqlbXlXkfovBPihnnDdqeEq89G7vTnrHfp1i/NP1TP83tvMjdonGGQkMDwQR2I7Gm7jX9qH7Ytt/wQF/bHguNX8UfGP4f+HfFEwJXXdG12wt7ov6yjeUmHqHUn0Ir+U39r34IfBD9mcT+JfAvxx8A/Ejw0JNqT6HrNvJfxqT8vm2YdpCfUxbx9K/PsZwvjqPvQpuS8k7/AHH9V8IeOWQZuo0sZL6tW7Tfuv0nt/4FY+Yd7UZZjXkmlfHr4Ma1qVvo+n+I7Mz3MixJ5jGFNzHA3PIFRR6lmAHc1+7/AOyF+xJ+wDrlzbeLP2zP2nvh9otiQsn9h6L4jspLts/wTXDMY09xGGP+0K46GQZhVlZUJLzaa/Q+rz3xS4Zyqh7atjoTfSNOSnJ/KLdvVtI/KnwJ4A8c/FHxVbeCfhxpF3rusXjBYbKxiaaZyf8AZUcD1JwB3Nf0P/scf8G7vxc+IUaeL/2xdQbwbpO0Oujac8c+ozKQciWUbooB7Lvf/dr9r/2fP2rv+CHv7K3hxfDHwG+Knwy8OwMoWaW31uyNxcEd5ZjIZJD/ALxNfQs//BWH/gmN5Dovx/8AAJODgf2/Z+n/AF1r6fBcKezalWg5P0dj+aOMPpAZtmKnhsoj9XpPTmveo167R+Sv/eP89r4Ef8EOPi18ZPgxf/tufBHQf+Fp6DoPinWtJ1jwGl7Jpepy2Wn3DxCS0u42BeTYuSh53dFfpX7L/wDBPn/gl/8A8G7X/BQq2n8K+CbXxl4W+ImkqV1nwXruv3Vrq9jMhw6+WwAlVTxvjzjuBX2d/wAEEP8AgoP+wv8AA/8AY/8AEXhT4xfF3wl4Y1Ofxv4hvI7XU9Wt7aV7ee7d45AruCUdSCrdCOld9/wUV8Kf8ELf28p4fino/wC0J4K+G/xe0hhcaR468O69Z2upRTxj5BOySKZ484zkhwOjDpX6RicfinVlRk5xSdk430Xmlo16a+p/Pekvfere9z0Ef8Go3/BIojI0nxZ/4UNzVa9/4NU/+CP+nWkt/fab4phhgRpJJJPEdwqIijJZmOAABySelfAf7KX/AAcVa9+xh8SrX9lP/gpZ4w8N/FDQRti0n4o+Bb6LVIpYQcBtRghcyKwGNzCNX9Vb71fuF/wVk+Hnxp/bq/4Jpa1H+wp4tLNrdrDqijTJQh1/RwpeazhnAJjNxGflI6kbTwa4a1XMqU4Rq15KMtpXdn5/Lqt+40oNaI/l7/Zp/wCCK37CH7fH7fEsX7Gej63B+zr8LrprXxH4h1LVJ7oeJtViOTaWQfBW3TgSSDlhnB5GP79fCvhbw94H8N2Pg/wlaR2GmaZAlta20K7Y4oowFVVHYADFfnD/AMEhfif+yX8R/wBh7wlbfsgaYvh7w/oEA0y80ORBHeaZqMAxcQ3S9fOD5LMfv53Z5r9Pq4cyxlWtUUKjdo6K+r9X5scIpLQKKKK80s//0v7+Kx/EGpXWj6LdanZWkl/LBE7pbxECSVlBIRdxAyx4GSBWxRQB/Fx4Lsf+CwkH/BR7xN/wUH+PX7IWrfEK/t4n0vwLpx8T6VZ23h7TyxBZVeWbdcSrgs4xgk+2PJP+C6/7Rf8AwUI/ag/ZD0fwr+0n+ytf/CnwjpninSbu81q78SafqsXMoiWIwW+JPnL4yMgd6/uir8Dv+Dkgf8ayNZx/0MPh/wD9L4q93BY/2mLpN04pppK3Np6e8Zyh7r1P4+vjp438DfBr9ufx34N0P4AfCDVPhl8PfEei6ReWF34bjW/lt9USFRtnVgS+9ySx6ehrI+APxQ8A3/7XtloHxM/Z9+EGrfDTWPiHqPgaK3h8NRwajC0bSeTIJFbB2KFJJB3EYIGc199/s2f8E3fh3/wUR/4LPftGWPxT8T6zo+j+BL/StdfTdMdEh1KSGG32Rz7w3yqeQQMjtivyt/Zp0DTfhv8At2aH8edPjW+1C7+OOseHTZ3qieySCVpj5qRsPlnUn5ZAcjj0r7ynDCypypxXvqnFvfeUbrW++7v8jj9+69WZ3xG/aI+H/gz9m7w/8WYvgb8J3v7z4i6x4cuc+E4Ch06wSNkAXfw/zHLdTX0T8JvjN+zL498UftPapefAf4WHQPhp4bk1TwuieGIFdbhpESPzW3fvR8x4IFfItn4Jh+IP7NvgzwTcJ5ov/i34uiC+pNqmK8U+Fl3efCv9mHx+99ve68Z+AtGdw335ftOq3CY9SSIgK7HgMNKDSXvc1t3/ADLz7Jol1JJ+R90eEPiv8OPEn/BM7U/jtJ8CPhPb/Eqy8faf4aDyeFIBbC0v0BXdDuPOSPmznFdl4K+JHwxsfhfpHjj4tfs+fCGA+EvHcnhfxdcWPhqIQXVvJbtNC0e5z5TBhtJXhvQV8S3vjCbxR+zJ8TPhXruh3vhJ9S8f+FLltMujturZJI1hJyVXBYfMp2jqK/Qnwn8OPDc//BEr9qr4STQRyW/w48cWVzp1+Y1+3TOwHNxMADIRnAJ6DisK+FoR3jvNLd6KXKtHfpfb5lKUunY/ou/4I4f8E4v2Fv2w/wBiXSP2jP2jPgJ8O7nU/E19ezWK2WgQ2scenpKVgUqCdzbRyx61+Qf/AAWq+CHwh+A37aWjfsnfsJfAH4ZaddWfhqXxLPDd+GYdQu9YkjYYtIEZW5K9FQBj/er+y3/gmX4A0P4Y/sB/CTwX4cTZaWvhmxK8YJMkYdifclq/lK/4OevEPwW8SftL6H4SNnc+C/il4L8MT+KNA8bwaktqsy2zgixMJQMzluY3SUMDxtIr5DKazrZrKGrh71k22l2bV9Uvv6nRUVqZ+VP7bXi/wVoPje30n4Lfs4/C7wE/gDwJp/i7xfpureGIpp725uCBLbgTAvAo6ADawz96qf7SPxn/AGe9Aj+Ifif4XfAT4VaVZaV4R8Ma7pNpceGoJ2iudWfbcKWZgZVGDtHYVuaZ+3Pc+Dv2lfFn7X37TPhrQ/HOp658GtInfRPFCj7DrU/CFWRgfMZgNxABJPNfIv8AwUn8IeHv2g/i18Qv2hrnR4vBEmheC/Cep2Xh/SEEWn241BjGYQhUERovKAY5r6zDYSm5wp1YWVlqm3dtxut7ve1+iZzub3R9B/tWfFn4VeAf2g73VPhf8BPhPB4E+G6eGYdf0u58NwyTavNrEYadhKfmiAZXCBCu0Yzuro/2hvi58DNB/bK8QeJ/hh+z18KbP4QeA/FWi+Gr/wAP3Hh6GS8v01PIeb7SRvRxscrtIVcjKtzXzH+2ZdWuj+Ovjh4X1SaO31HVZ/AklnbSMFmnXynJMaH5nADDOM4yPWrvx/aLRviR8aPh7q0qW+u3nxP8Jm3sJGC3MoQzBikZ+ZgCy5IHGR61rTwVBqF4/Zt168l366vXoDm9T9Xfgz8Hv2U/2ivgn+3P/wAJN8Ffh/pjfCGxul8KXek6DFZ3doDHKVZpVJLuu0YbA5Ga/TL/AIJ0/wDBVv8AbM+E37DXwu+GnhD9ij4k+MdL0fw7ZWttrenTQC0v444wBNFmMkI/UZr8sP2OPjB8MfCXhn/gov8AB3xLrdpZeKPEWmahPpmmSvtuLqO0hl85o17iPcN3pmv7Iv8AgkOx/wCHZHwPJ/6FDTP/AEStfH51y0XKMoXjeNrt9YJu2vVnTSd9V5/mfze+Fv2gf+Cgnwx/4KPQftf/ALO/7HHxO8EeE/HIS3+I/h2aGO5tb+QHCajbpEE2XUY+/wAHzACOp4/tI0PV11zR7bWFgmthcxrJ5U6GOVNwztdGwVYdCD0NfBf/AAUc/ay1v9lH4HR634LMMfiDXrtdPsJ7gborcsMvMy99g6D1PtX830P7RH7YHhzxBL8X4firr32QhpLS+upC1pdTKC3lPbmZkWN9pVflbJx8ozkfM4rExq8toKNlbS7v63b2NUrH9poc9qd5jf5//VXyV+xV+0RcftQfs5eHvi9qMCW2oXsbw30UYxGtzAxSTaDkhSRkD0NfVvmN/n/9VcpR/9P+/iiiigAr8vP+Cv37Fvxb/b3/AGLdX/Z5+COp6ZpHiG81DTr22utXaQWiGyuEmO/ykkY524AC1+odFaUasqc41I7p3Bq+h/J18LP+Ccf/AAXi+CfxM8TfGb4W+IfgPo/ivxnHFFruqQ6ZqHn36wqqr5mYivAUfdUdK8N0/wD4Il/8FZtK1i38Qafbfs9xXtrrsniaKVdM1PK6vLnddDKY3nJ7beelf2b0V6Czeum2ktfLtsR7NH8ZWh/8ETP+Csvhu20610O3/Z7tk0nVbnXLNV0vU8RahdrsmnGUOWdQAc5HoBXN6r/wQe/4Kga5YwaZqulfs7zW9vZ21hHGdL1QBba0kaaGPhBwkjsw75PNf2s0Vf8AbeJvfT+vmHs4n8Xniv8A4Id/8FV/HHiPUPFviyy/Z6vtR1Wa1uLuZ9M1QGWWxx5DMAgGY8DGB25rsrT/AII/f8FjbL4deL/hJZSfs/ReG/Htyl54hsBpmpeVqFxH915P3e7I7bSK/sRpidKTznENJaaeXb5h7NH82PhH9nr/AIOWPAXhbT/BXg74j/BHT9K0q3jtbS2i0y+2RQxAKiLmAnAAxya+SP2s/wDgkZ/wWf8A26bzR9Q/awvvgH4yudBJNjcXGmajFNGCclPMiiRmjJ5KMSp9K/sIorOnmlWnLnhGKl3Ss/vG4J7n8YHxr/4Ih/8ABWH9onVfCutfGK2/Z51a48FQRWujkaRqECwW8BBjhKxRIskakcK4YVufEj/gjN/wV4+Lur67rnxHj/Z61W68TWtpY6m76VqSC4trE5t4yqRqoWP+EKBX9kdMH3zWqzvEqy0028uvfuL2aP4xPiD/AMERP+CsvxU+LXh345+P4P2e9T8U+FYraHTbyXStRwiWYAtxJGIgkvlBQEMisRgVr+Pv+CMP/BXn4o/tGWH7Wnj4fs96l8QtMkimg1aTSdQU+bBjypHiWERSSJgbXdSRgc8V/ZPRQs7xCta21uuz6b7B7NH8Tfir/gg//wAFXvEms+MPGVk/wD0jxL44sb/T9W1qw0/Uor2SLUhi4KsYmVWf1Ccdq/qq/YZ+BHir9mH9j/4d/s++N7m2vNW8IaHaaXdT2ZZreSS3QKWjLqrbSRxkA19bp0qB/u1zYrMa2IioVNl/ww1BJ3R+fH/BRL9lDVv2r/gjHoHhFof+Eh0K6XUNOjuTthndRh4XJ4AcdzxkV/O5p37Df7aHivxu/g1vhPLYwBXgg+1uken2bSDa0xnGPNABJRWZsHGOlf2MzdPxprf8fE/+6K4Sj54/ZJ+AOn/syfAXQPg5YzC6k0yEtdXAGBLcykvK4HYFice1fSlV4O9WKAP/2Q==';
+      let cleanSchoolLogoCanvas = null;
+
+      function initSchoolLogo() {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth;
+          c.height = img.naturalHeight;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          // Clean tiny iOS Live Text badge in bottom-right white margin
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(Math.floor(c.width * 0.85), Math.floor(c.height * 0.89), Math.ceil(c.width * 0.15), Math.ceil(c.height * 0.11));
+          cleanSchoolLogoCanvas = c;
+          const cleanUrl = c.toDataURL('image/jpeg', 0.92);
+          document.querySelectorAll('.school-logo-img').forEach(el => {
+            el.src = cleanUrl;
+          });
+        };
+        img.src = SCHOOL_LOGO_DATA_URI;
+      }
+
+      // ===================== APP STATE =====================
+      const STORAGE_KEY = 'prime_beat_challenge_prefs_v2';
+
+      const state = {
+        level: 'lv2',
+        baseBpm: 105,
+        currentBpm: 105,
+        totalRounds: 3,
+        trapOne: false,
+        revealAfterRound: true,
+        speedUpPerRound: false,
+        customRaw: '2, 9, 13, 21, 51, 57, 79, 91',
+        schoolWatermark: DEFAULT_SCHOOL_NAME,
+        voiceMode: 'sfx', // 'sfx' | 'zh-HK' | 'en-US'
+        reelsDeco: true,
+        projectionMode: false,
+
+        roundsData: [],
+        currentRoundIdx: 0,
+        phase: 'idle', // 'idle' | 'intro' | 'play' | 'reveal' | 'finished'
+        visibleCardsCount: 8,
+        activeCardIdx: -1,
+        bigCountdown: '',
+        phaseMessage: '口令：「質！」／「合！」（預備按下方開始）',
+        lastBeatTimestamp: 0,
+
+        // Camera & Audio
+        cameraReady: false,
+        facingMode: 'user',
+        isMirrored: true,
+        isMuted: false,
+        mediaStream: null,
+
+        // Recording
+        isRecording: false,
+        recordStartTime: 0,
+        recordedBlob: null,
+        recordedBlobUrl: null,
+        recordedExt: 'mp4',
+        recordedMime: '',
+        recordedFilename: 'prime-beat-challenge.mp4'
+      };
+
+      // ===================== DOM ELEMENTS =====================
+      const appFrame = document.getElementById('appFrame');
+      const cardGrid = document.getElementById('cardGrid');
+      const roundBadge = document.getElementById('roundBadge');
+      const levelBadge = document.getElementById('levelBadge');
+      const bpmBadge = document.getElementById('bpmBadge');
+      const beatLight = document.getElementById('beatLight');
+      const phaseText = document.getElementById('phaseText');
+      const trapStatusPill = document.getElementById('trapStatusPill');
+      const liveWatermarkBadge = document.getElementById('liveWatermarkBadge');
+      const liveWatermarkText = document.getElementById('liveWatermarkText');
+
+      const cameraVideo = document.getElementById('cameraVideo');
+      const cameraFallback = document.getElementById('cameraFallback');
+      const cameraFallbackTitle = document.getElementById('cameraFallbackTitle');
+      const cameraFallbackDesc = document.getElementById('cameraFallbackDesc');
+      const enableCameraBtn = document.getElementById('enableCameraBtn');
+
+      const recIndicator = document.getElementById('recIndicator');
+      const recTimer = document.getElementById('recTimer');
+      const quickCamTools = document.getElementById('quickCamTools');
+      const bigCountdownOverlay = document.getElementById('bigCountdownOverlay');
+      const bigCountdownText = document.getElementById('bigCountdownText');
+      const revealLegend = document.getElementById('revealLegend');
+
+      // Projection mode elements
+      const projCountdownOverlay = document.getElementById('projCountdownOverlay');
+      const projCountdownText = document.getElementById('projCountdownText');
+      const projWatermarkWrap = document.getElementById('projWatermarkWrap');
+      const projWatermarkText = document.getElementById('projWatermarkText');
+      const projSettingsBtn = document.getElementById('projSettingsBtn');
+      const projShareBtn = document.getElementById('projShareBtn');
+      const projShuffleBtn = document.getElementById('projShuffleBtn');
+      const projStartBtn = document.getElementById('projStartBtn');
+      const projStopBtn = document.getElementById('projStopBtn');
+      const exitProjectionBtn = document.getElementById('exitProjectionBtn');
+      const toggleProjectionBtn = document.getElementById('toggleProjectionBtn');
+
+      const idleControls = document.getElementById('idleControls');
+      const activeControls = document.getElementById('activeControls');
+      const startRecordBtn = document.getElementById('startRecordBtn');
+      const startPracticeBtn = document.getElementById('startPracticeBtn');
+      const stopChallengeBtn = document.getElementById('stopChallengeBtn');
+      const previewDeckBtn = document.getElementById('previewDeckBtn');
+
+      const toggleMirrorBtn = document.getElementById('toggleMirrorBtn');
+      const switchCamBtn = document.getElementById('switchCamBtn');
+      const toggleMuteBtn = document.getElementById('toggleMuteBtn');
+
+      // Settings modal
+      const settingsModal = document.getElementById('settingsModal');
+      const openSettingsBtn = document.getElementById('openSettingsBtn');
+      const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+      const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+      const openShareFromSettingsBtn = document.getElementById('openShareFromSettingsBtn');
+      const bpmSlider = document.getElementById('bpmSlider');
+      const bpmValueLabel = document.getElementById('bpmValueLabel');
+      const roundsSettingRow = document.getElementById('roundsSettingRow');
+      const roundsValueLabel = document.getElementById('roundsValueLabel');
+      const customNumbersBox = document.getElementById('customNumbersBox');
+      const customNumbersInput = document.getElementById('customNumbersInput');
+      const customNumbersHint = document.getElementById('customNumbersHint');
+      const trapOneToggle = document.getElementById('trapOneToggle');
+      const revealToggle = document.getElementById('revealToggle');
+      const speedUpToggle = document.getElementById('speedUpToggle');
+      const reelsDecoToggle = document.getElementById('reelsDecoToggle');
+      const schoolWatermarkInput = document.getElementById('schoolWatermarkInput');
+
+      // Share & QR modal
+      const shareModal = document.getElementById('shareModal');
+      const closeShareBtn = document.getElementById('closeShareBtn');
+      const qrCanvas = document.getElementById('qrCanvas');
+      const shareSummaryText = document.getElementById('shareSummaryText');
+      const shareUrlInput = document.getElementById('shareUrlInput');
+      const copyShareUrlBtn = document.getElementById('copyShareUrlBtn');
+      const downloadQrBtn = document.getElementById('downloadQrBtn');
+
+      // Result modal
+      const resultModal = document.getElementById('resultModal');
+      const resultTitle = document.getElementById('resultTitle');
+      const closeResultBtn = document.getElementById('closeResultBtn');
+      const playAgainBtn = document.getElementById('playAgainBtn');
+      const videoReviewContainer = document.getElementById('videoReviewContainer');
+      const recordedVideoPlayer = document.getElementById('recordedVideoPlayer');
+      const downloadVideoBtn = document.getElementById('downloadVideoBtn');
+      const shareVideoBtn = document.getElementById('shareVideoBtn');
+      const videoFormatNote = document.getElementById('videoFormatNote');
+      const practiceSummaryBanner = document.getElementById('practiceSummaryBanner');
+      const answerSummaryList = document.getElementById('answerSummaryList');
+
+      const toastEl = document.getElementById('toast');
+      const compositeCanvas = document.getElementById('compositeCanvas');
+      const compositeCtx = compositeCanvas.getContext('2d');
+
+      // ===================== PREFERENCES & URL PARAMS =====================
+      function loadLocalPrefs() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (typeof saved.schoolWatermark === 'string') state.schoolWatermark = saved.schoolWatermark;
+          if (['sfx', 'zh-HK', 'en-US'].includes(saved.voiceMode)) state.voiceMode = saved.voiceMode;
+          if (typeof saved.reelsDeco === 'boolean') state.reelsDeco = saved.reelsDeco;
+        } catch (_) {
+          // Ignore storage access errors in private browsing
+        }
+      }
+
+      function saveLocalPrefs() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            schoolWatermark: state.schoolWatermark,
+            voiceMode: state.voiceMode,
+            reelsDeco: state.reelsDeco
+          }));
+        } catch (_) {
+          // Ignore storage errors
+        }
+      }
+
+      function applyUrlParams() {
+        const params = new URLSearchParams(window.location.search);
+        if ([...params.keys()].length === 0) return false;
+
+        let applied = false;
+        const lvl = params.get('level');
+        if (lvl && LEVEL_CONFIG[lvl]) {
+          state.level = lvl;
+          state.baseBpm = LEVEL_CONFIG[lvl].defaultBpm;
+          applied = true;
+        }
+
+        const nums = params.get('nums');
+        if (nums) {
+          const parsed = parseCustomNumbers(nums);
+          if (parsed.length > 0) {
+            state.customRaw = parsed.join(', ');
+            if (!lvl) state.level = 'custom';
+            applied = true;
+          }
+        }
+
+        const bpm = parseInt(params.get('bpm'), 10);
+        if (!Number.isNaN(bpm) && bpm >= 80 && bpm <= 140) {
+          state.baseBpm = Math.round(bpm / 5) * 5;
+          applied = true;
+        }
+        state.currentBpm = state.baseBpm;
+
+        const rounds = parseInt(params.get('rounds'), 10);
+        if (!Number.isNaN(rounds) && rounds >= 1 && rounds <= 5) {
+          state.totalRounds = rounds;
+          applied = true;
+        }
+
+        const trap1 = params.get('trap1');
+        if (trap1 !== null) {
+          state.trapOne = trap1 === '1' || trap1 === 'true';
+          applied = true;
+        }
+
+        const reveal = params.get('reveal');
+        if (reveal !== null) {
+          state.revealAfterRound = reveal !== '0' && reveal !== 'false';
+          applied = true;
+        }
+
+        const speedup = params.get('speedup');
+        if (speedup !== null) {
+          state.speedUpPerRound = speedup === '1' || speedup === 'true';
+          applied = true;
+        }
+
+        const school = params.get('school');
+        if (school !== null) {
+          state.schoolWatermark = school.trim().slice(0, 28);
+          applied = true;
+        }
+
+        const voice = params.get('voice');
+        if (['sfx', 'zh-HK', 'en-US'].includes(voice)) {
+          state.voiceMode = voice;
+          applied = true;
+        }
+
+        const proj = params.get('proj');
+        if (proj === '1' || proj === 'true') {
+          state.projectionMode = true;
+          applied = true;
+        }
+
+        return applied;
+      }
+
+      function buildShareUrl(cfg) {
+        const base = window.location.origin && window.location.origin !== 'null'
+          ? `${window.location.origin}${window.location.pathname}`
+          : window.location.href.split('?')[0];
+        const params = new URLSearchParams();
+        params.set('level', cfg.level);
+        params.set('bpm', String(cfg.baseBpm));
+        if (cfg.level === 'custom') {
+          const parsed = parseCustomNumbers(cfg.customRaw);
+          if (parsed.length > 0) params.set('nums', parsed.join(','));
+        } else {
+          params.set('rounds', String(cfg.totalRounds));
+        }
+        if (cfg.trapOne) params.set('trap1', '1');
+        if (!cfg.revealAfterRound) params.set('reveal', '0');
+        if (cfg.speedUpPerRound) params.set('speedup', '1');
+        if (cfg.schoolWatermark && cfg.schoolWatermark.trim()) {
+          params.set('school', cfg.schoolWatermark.trim());
+        }
+        if (cfg.voiceMode && cfg.voiceMode !== 'sfx') {
+          params.set('voice', cfg.voiceMode);
+        }
+        return `${base}?${params.toString()}`;
+      }
+
+      function renderQrToCanvas(url) {
+        const ctx = qrCanvas.getContext('2d');
+        const size = qrCanvas.width;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+
+        if (typeof window.qrcode !== 'function') {
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '700 13px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('未能載入 QR 模組', size / 2, size / 2 - 10);
+          ctx.fillText('請直接複製下方連結', size / 2, size / 2 + 12);
+          return;
+        }
+
+        try {
+          const qr = window.qrcode(0, 'M');
+          qr.addData(url);
+          qr.make();
+          const count = qr.getModuleCount();
+          const quiet = 12;
+          const cellSize = (size - quiet * 2) / count;
+
+          ctx.fillStyle = '#0f172a';
+          for (let r = 0; r < count; r++) {
+            for (let c = 0; c < count; c++) {
+              if (qr.isDark(r, c)) {
+                ctx.fillRect(
+                  Math.floor(quiet + c * cellSize),
+                  Math.floor(quiet + r * cellSize),
+                  Math.ceil(cellSize),
+                  Math.ceil(cellSize)
+                );
+              }
+            }
+          }
+        } catch (_) {
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '700 12px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('連結過長，請縮短自訂數字或直接複製連結', size / 2, size / 2);
+        }
+      }
+
+      function openShareModalWithConfig(cfg) {
+        const url = buildShareUrl(cfg);
+        shareUrlInput.value = url;
+        renderQrToCanvas(url);
+
+        const lvlName = (LEVEL_CONFIG[cfg.level] || LEVEL_CONFIG.lv2).name;
+        const parts = [`${lvlName}`, `${cfg.baseBpm} BPM`];
+        if (cfg.level === 'custom') {
+          const parsed = parseCustomNumbers(cfg.customRaw);
+          parts.push(`自訂 ${parsed.length} 題`);
+        } else {
+          parts.push(`${cfg.totalRounds} 回合`);
+        }
+        if (cfg.trapOne) parts.push('含 1 號陷阱');
+        if (cfg.schoolWatermark && cfg.schoolWatermark.trim()) {
+          parts.push(`水印：${cfg.schoolWatermark.trim()}`);
+        }
+        shareSummaryText.textContent = parts.join(' ・ ');
+        shareModal.classList.remove('hidden');
+      }
+
+      // ===================== TOAST HELPER =====================
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0');
+        toastEl.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('opacity-100');
+          toastEl.classList.add('opacity-0');
+        }, 2600);
+      }
+
+      // ===================== CAMERA MANAGEMENT =====================
+      async function initCamera() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          cameraFallbackTitle.textContent = '此瀏覽器暫不支援鏡頭存取';
+          cameraFallbackDesc.textContent = '請使用 Safari、Chrome 或直接下載到平板開啟，現時仍可按「純練習」體驗節拍挑戰。';
+          showToast('此環境未能存取鏡頭，可使用純練習模式');
+          return false;
+        }
+        try {
+          // Disconnect stale mic nodes before replacing stream (fixes dead mic on camera switch)
+          disconnectMicFromAudioGraph();
+          if (state.mediaStream) {
+            state.mediaStream.getTracks().forEach(t => t.stop());
+            state.mediaStream = null;
+          }
+          const constraints = {
+            video: {
+              facingMode: state.facingMode,
+              width: { ideal: 720 },
+              height: { ideal: 960 }
+            },
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true
+            }
+          };
+          const stream = await navigator.mediaDevices.getUserMedia(constraints);
+          state.mediaStream = stream;
+          state.cameraReady = true;
+          cameraVideo.srcObject = stream;
+          await cameraVideo.play();
+          cameraVideo.classList.remove('hidden');
+          cameraFallback.classList.add('hidden');
+          updateMirrorUI();
+          if (audioCtx) {
+            connectMicToAudioGraph();
+          }
+          showToast('鏡頭與咪高峰已就緒！');
+          return true;
+        } catch (err) {
+          state.cameraReady = false;
+          cameraFallbackTitle.textContent = '未能開啟鏡頭權限';
+          cameraFallbackDesc.textContent = '請允許瀏覽器使用相機與咪高峰，或者先用「純練習」／模擬畫面體驗錄影流程。';
+          showToast('未授權鏡頭，將以模擬舞台畫面運行');
+          return false;
+        }
+      }
+
+      function updateMirrorUI() {
+        if (state.isMirrored && state.facingMode === 'user') {
+          cameraVideo.classList.add('mirror-video');
+        } else {
+          cameraVideo.classList.remove('mirror-video');
+        }
+      }
+
+      // ===================== WEB AUDIO SYNTH & MIXER =====================
+      let audioCtx = null;
+      let speakerGain = null;
+      let recordDest = null;
+      let micSourceNode = null;
+      let micGainNode = null;
+
+      function disconnectMicFromAudioGraph() {
+        try {
+          if (micSourceNode) micSourceNode.disconnect();
+          if (micGainNode) micGainNode.disconnect();
+        } catch (_) {
+          // Ignore disconnect errors
+        }
+        micSourceNode = null;
+        micGainNode = null;
+      }
+
+      function connectMicToAudioGraph() {
+        if (!audioCtx || !recordDest) return;
+        disconnectMicFromAudioGraph();
+        // Connect mic to recording mix only (never to speakerGain to avoid feedback!)
+        if (state.mediaStream && state.mediaStream.getAudioTracks().length > 0) {
+          try {
+            const micOnlyStream = new MediaStream(state.mediaStream.getAudioTracks());
+            micSourceNode = audioCtx.createMediaStreamSource(micOnlyStream);
+            micGainNode = audioCtx.createGain();
+            micGainNode.gain.value = 1.15;
+            micSourceNode.connect(micGainNode);
+            micGainNode.connect(recordDest);
+          } catch (_) {
+            // Ignore if mic routing fails
+          }
+        }
+      }
+
+      // Must be called synchronously inside a user gesture before any await for iPadOS Safari!
+      function ensureAudioGraph() {
+        if (!audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioCtx();
+          speakerGain = audioCtx.createGain();
+          speakerGain.gain.value = state.isMuted ? 0 : 0.42;
+          speakerGain.connect(audioCtx.destination);
+          recordDest = audioCtx.createMediaStreamDestination();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        if (!micSourceNode && state.mediaStream) {
+          connectMicToAudioGraph();
+        }
+      }
+
+      // ===================== VOICE COUNTDOWN (TTS) =====================
+      function prewarmSpeech() {
+        if (state.voiceMode === 'sfx' || !('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const warmup = new SpeechSynthesisUtterance('');
+          warmup.volume = 0;
+          window.speechSynthesis.speak(warmup);
+        } catch (_) {
+          // Ignore if TTS unavailable
+        }
+      }
+
+      function speakCountdown(stepIndex) {
+        if (state.voiceMode === 'sfx' || state.isMuted || !('speechSynthesis' in window)) return;
+        const phrases = state.voiceMode === 'zh-HK'
+          ? ['三', '二', '一', '開始']
+          : ['Three', 'Two', 'One', 'Go'];
+        const text = phrases[stepIndex];
+        if (!text) return;
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = state.voiceMode;
+          utter.rate = state.voiceMode === 'zh-HK' ? 1.18 : 1.15;
+          utter.pitch = stepIndex === 3 ? 1.15 : 1.0;
+          utter.volume = 0.9;
+          window.speechSynthesis.speak(utter);
+        } catch (_) {
+          // Fallback silently to Web Audio clave
+        }
+      }
+
+      function routeOscToOutputs(node, gainValue, time, duration) {
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(gainValue, time);
+        g.gain.exponentialRampToValueAtTime(0.001, time + duration);
+        node.connect(g);
+        g.connect(speakerGain);
+        if (recordDest) g.connect(recordDest);
+        return g;
+      }
+
+      function playKick(time) {
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(145, time);
+        osc.frequency.exponentialRampToValueAtTime(42, time + 0.12);
+        routeOscToOutputs(osc, 0.75, time, 0.16);
+        osc.start(time);
+        osc.stop(time + 0.17);
+      }
+
+      function playClave(time, freq = 880, vol = 0.35) {
+        const osc = audioCtx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, time);
+        routeOscToOutputs(osc, vol, time, 0.08);
+        osc.start(time);
+        osc.stop(time + 0.09);
+      }
+
+      function playHiHat(time) {
+        const bufferSize = Math.floor(audioCtx.sampleRate * 0.05);
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.3));
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.value = 6500;
+        noise.connect(filter);
+        routeOscToOutputs(filter, 0.22, time, 0.05);
+        noise.start(time);
+      }
+
+      function playRevealChime(time) {
+        [523.25, 659.25, 783.99].forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, time + idx * 0.06);
+          routeOscToOutputs(osc, 0.25, time + idx * 0.06, 0.28);
+          osc.start(time + idx * 0.06);
+          osc.stop(time + idx * 0.06 + 0.3);
+        });
+      }
+
+      // ===================== RENDER DOM CARDS & HUD =====================
+      function renderCards() {
+        const currentDeck = state.roundsData[state.currentRoundIdx] || [];
+        cardGrid.innerHTML = '';
+
+        for (let i = 0; i < 8; i++) {
+          const num = currentDeck[i];
+          const isVisible = i < state.visibleCardsCount;
+          const isActive = state.phase === 'play' && state.activeCardIdx === i;
+          const isRevealed = state.phase === 'reveal';
+          const cls = num !== undefined ? classifyNumber(num) : '';
+
+          const card = document.createElement('div');
+          let baseClasses = 'card-cell relative rounded-xl border-[3px] flex flex-col items-center justify-center shadow-sm overflow-hidden ';
+
+          if (!isVisible) {
+            baseClasses += 'bg-white/60 border-amber-300/70 opacity-70';
+          } else if (isRevealed) {
+            if (cls === 'prime') {
+              baseClasses += 'bg-sky-500 border-sky-700 text-white';
+            } else if (cls === 'composite') {
+              baseClasses += 'bg-orange-500 border-orange-700 text-white';
+            } else {
+              baseClasses += 'bg-slate-600 border-slate-800 text-white';
+            }
+          } else {
+            baseClasses += 'bg-white border-amber-400 text-slate-900';
+            if (state.phase === 'intro' && i === state.visibleCardsCount - 1) {
+              baseClasses += ' card-pop';
+            }
+          }
+
+          if (isActive) {
+            baseClasses += ' card-active';
+          }
+
+          card.className = baseClasses;
+
+          if (isVisible && num !== undefined) {
+            const numEl = document.createElement('div');
+            numEl.className = 'card-num-text text-2xl sm:text-3xl font-black leading-none tracking-tight';
+            numEl.textContent = String(num);
+            card.appendChild(numEl);
+
+            if (isRevealed) {
+              const tag = document.createElement('div');
+              tag.className = 'card-tag-text text-[10px] font-extrabold mt-0.5 px-1.5 py-0.2 rounded bg-black/20';
+              tag.textContent = getClassLabel(cls);
+              card.appendChild(tag);
+            }
+          }
+          cardGrid.appendChild(card);
+        }
+      }
+
+      function updateHUD() {
+        const total = state.roundsData.length || state.totalRounds;
+        roundBadge.textContent = `回合 ${Math.min(state.currentRoundIdx + 1, total)} / ${total}`;
+        levelBadge.textContent = (LEVEL_CONFIG[state.level] || LEVEL_CONFIG.lv2).name;
+        bpmBadge.textContent = `${state.currentBpm} BPM`;
+        phaseText.textContent = state.phaseMessage;
+
+        const lvlDesc = (LEVEL_CONFIG[state.level] || LEVEL_CONFIG.lv2).desc;
+        trapStatusPill.textContent = `模式：${lvlDesc}（${state.trapOne ? '含 1 號陷阱' : '不含 1'}）`;
+
+        // Live school / class watermark badge
+        const wm = (state.schoolWatermark || '').trim();
+        if (wm) {
+          liveWatermarkText.textContent = wm;
+          liveWatermarkBadge.classList.remove('hidden');
+          liveWatermarkBadge.style.top = state.isRecording ? '46px' : '12px';
+          projWatermarkText.textContent = wm;
+          projWatermarkWrap.classList.remove('hidden');
+          projWatermarkWrap.classList.add('flex');
+        } else {
+          liveWatermarkBadge.classList.add('hidden');
+          projWatermarkWrap.classList.add('hidden');
+          projWatermarkWrap.classList.remove('flex');
+        }
+
+        if (state.bigCountdown) {
+          bigCountdownText.textContent = state.bigCountdown;
+          bigCountdownOverlay.classList.remove('hidden');
+          if (state.projectionMode) {
+            projCountdownText.textContent = state.bigCountdown;
+            projCountdownOverlay.classList.remove('hidden');
+          } else {
+            projCountdownOverlay.classList.add('hidden');
+          }
+        } else {
+          bigCountdownOverlay.classList.add('hidden');
+          projCountdownOverlay.classList.add('hidden');
+        }
+
+        if (state.phase === 'reveal') {
+          revealLegend.classList.remove('hidden');
+        } else {
+          revealLegend.classList.add('hidden');
+        }
+
+        // Sync projection mode start/stop buttons
+        const isRunning = state.phase === 'intro' || state.phase === 'play' || state.phase === 'reveal';
+        if (isRunning) {
+          projStartBtn.classList.add('hidden');
+          projStopBtn.classList.remove('hidden');
+        } else {
+          projStartBtn.classList.remove('hidden');
+          projStopBtn.classList.add('hidden');
+        }
+      }
+
+      function applyProjectionModeUI() {
+        if (state.projectionMode) {
+          appFrame.classList.add('projection-mode');
+        } else {
+          appFrame.classList.remove('projection-mode');
+        }
+        updateHUD();
+      }
+
+      function pulseBeatLight() {
+        state.lastBeatTimestamp = performance.now();
+        beatLight.classList.remove('beat-pulse');
+        void beatLight.offsetWidth;
+        beatLight.classList.add('beat-pulse');
+      }
+
+      // ===================== COMPOSITE CANVAS RENDERER (9:16 720x1280) =====================
+      let compositeRafId = null;
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function paintCompositeFrame() {
+        const W = 720;
+        const H = 1280;
+        const TOP_H = 500;
+        const BOT_Y = TOP_H;
+        const BOT_H = H - TOP_H;
+        const now = performance.now();
+        const beatBounce = Math.max(0, 1 - (now - state.lastBeatTimestamp) / 220);
+
+        // 1. Top background (Amber gradient)
+        const topGrad = compositeCtx.createLinearGradient(0, 0, 0, TOP_H);
+        topGrad.addColorStop(0, '#fde68a');
+        topGrad.addColorStop(1, '#fef3c7');
+        compositeCtx.fillStyle = topGrad;
+        compositeCtx.fillRect(0, 0, W, TOP_H);
+
+        // Optional Reels-style subtle side decorations in top zone
+        if (state.reelsDeco) {
+          compositeCtx.save();
+          compositeCtx.globalAlpha = 0.22 + beatBounce * 0.16;
+          compositeCtx.fillStyle = '#d97706';
+          compositeCtx.font = `900 ${Math.round(30 + beatBounce * 5)}px "Inter", sans-serif`;
+          compositeCtx.textAlign = 'center';
+          compositeCtx.textBaseline = 'middle';
+          compositeCtx.fillText('♪', 28, 96);
+          compositeCtx.fillText('♫', W - 28, 96);
+          compositeCtx.fillStyle = '#f59e0b';
+          compositeCtx.font = '800 18px "Inter", sans-serif';
+          compositeCtx.fillText('✦', 48, 76);
+          compositeCtx.fillText('✦', W - 48, 76);
+          compositeCtx.restore();
+        }
+
+        // Top header bar pills
+        compositeCtx.save();
+        if (state.reelsDeco) {
+          compositeCtx.shadowColor = 'rgba(120, 53, 15, 0.22)';
+          compositeCtx.shadowBlur = 10;
+          compositeCtx.shadowOffsetY = 3;
+        }
+        compositeCtx.fillStyle = '#f59e0b';
+        drawRoundedRect(compositeCtx, 24, 22, 162, 40, 20);
+        compositeCtx.fill();
+        compositeCtx.restore();
+
+        compositeCtx.fillStyle = '#ffffff';
+        compositeCtx.font = '800 22px "Noto Sans TC", "Inter", sans-serif';
+        compositeCtx.textAlign = 'center';
+        compositeCtx.textBaseline = 'middle';
+        compositeCtx.fillText('質合 Beat', 105, 43);
+
+        // Round & BPM pill
+        compositeCtx.fillStyle = 'rgba(255,255,255,0.92)';
+        drawRoundedRect(compositeCtx, 198, 22, 175, 40, 20);
+        compositeCtx.fill();
+        compositeCtx.fillStyle = '#78350f';
+        compositeCtx.font = '700 21px "Noto Sans TC", "Inter", sans-serif';
+        compositeCtx.fillText(`回合 ${state.currentRoundIdx + 1}/${state.roundsData.length}`, 285, 43);
+
+        compositeCtx.fillStyle = '#0f172a';
+        drawRoundedRect(compositeCtx, W - 180, 22, 156, 40, 20);
+        compositeCtx.fill();
+        compositeCtx.fillStyle = '#fde68a';
+        compositeCtx.font = '800 21px "Inter", sans-serif';
+        compositeCtx.fillText(`${state.currentBpm} BPM`, W - 102, 43);
+
+        // Phase banner
+        compositeCtx.fillStyle = 'rgba(120, 53, 15, 0.92)';
+        drawRoundedRect(compositeCtx, 60, 76, W - 120, 42, 21);
+        compositeCtx.fill();
+        compositeCtx.fillStyle = '#fffbeb';
+        compositeCtx.font = '700 21px "Noto Sans TC", "Inter", sans-serif';
+        compositeCtx.fillText(state.phaseMessage, W / 2, 98);
+
+        // 2x4 Number Cards
+        const gridX = 28;
+        const gridY = 136;
+        const gap = 16;
+        const cardW = (W - gridX * 2 - gap * 3) / 4;
+        const cardH = 162;
+        const deck = state.roundsData[state.currentRoundIdx] || [];
+
+        for (let i = 0; i < 8; i++) {
+          const col = i % 4;
+          const row = Math.floor(i / 4);
+          let cx = gridX + col * (cardW + gap);
+          let cy = gridY + row * (cardH + gap);
+          let cw = cardW;
+          let ch = cardH;
+
+          const isVisible = i < state.visibleCardsCount;
+          const isActive = state.phase === 'play' && state.activeCardIdx === i;
+          const isRevealed = state.phase === 'reveal';
+          const num = deck[i];
+          const cls = num !== undefined ? classifyNumber(num) : '';
+
+          if (isActive) {
+            cx -= 5;
+            cy -= 5;
+            cw += 10;
+            ch += 10;
+          }
+
+          compositeCtx.save();
+          if (state.reelsDeco && isVisible) {
+            if (isActive) {
+              compositeCtx.shadowColor = 'rgba(22, 163, 74, 0.55)';
+              compositeCtx.shadowBlur = 22;
+              compositeCtx.shadowOffsetY = 6;
+            } else {
+              compositeCtx.shadowColor = 'rgba(120, 53, 15, 0.18)';
+              compositeCtx.shadowBlur = 12;
+              compositeCtx.shadowOffsetY = 5;
+            }
+          }
+
+          drawRoundedRect(compositeCtx, cx, cy, cw, ch, 18);
+          if (!isVisible) {
+            compositeCtx.fillStyle = 'rgba(255,255,255,0.6)';
+            compositeCtx.fill();
+            compositeCtx.restore();
+            compositeCtx.lineWidth = 4;
+            compositeCtx.strokeStyle = 'rgba(245,158,11,0.55)';
+            compositeCtx.stroke();
+          } else {
+            if (isRevealed) {
+              compositeCtx.fillStyle = cls === 'prime' ? '#0ea5e9' : (cls === 'composite' ? '#f97316' : '#475569');
+            } else {
+              compositeCtx.fillStyle = '#ffffff';
+            }
+            compositeCtx.fill();
+            compositeCtx.restore();
+
+            compositeCtx.lineWidth = isActive ? 9 : 5;
+            compositeCtx.strokeStyle = isActive
+              ? '#16a34a'
+              : (isRevealed ? '#ffffff' : '#f59e0b');
+            drawRoundedRect(compositeCtx, cx, cy, cw, ch, 18);
+            compositeCtx.stroke();
+
+            // Number text
+            compositeCtx.fillStyle = isRevealed ? '#ffffff' : '#0f172a';
+            compositeCtx.font = '900 64px "Inter", sans-serif';
+            compositeCtx.textAlign = 'center';
+            compositeCtx.textBaseline = 'middle';
+            compositeCtx.fillText(String(num), cx + cw / 2, isRevealed ? cy + ch / 2 - 16 : cy + ch / 2 + 2);
+
+            if (isRevealed) {
+              compositeCtx.fillStyle = 'rgba(0,0,0,0.22)';
+              drawRoundedRect(compositeCtx, cx + 18, cy + ch - 46, cw - 36, 30, 10);
+              compositeCtx.fill();
+              compositeCtx.fillStyle = '#ffffff';
+              compositeCtx.font = '800 18px "Noto Sans TC", sans-serif';
+              compositeCtx.fillText(getClassLabel(cls), cx + cw / 2, cy + ch - 30);
+            }
+          }
+        }
+
+        // Divider bar
+        compositeCtx.fillStyle = '#f59e0b';
+        compositeCtx.fillRect(0, TOP_H - 6, W, 6);
+
+        // 2. Bottom Camera Feed (or Stylized Studio Fallback)
+        compositeCtx.save();
+        compositeCtx.beginPath();
+        compositeCtx.rect(0, BOT_Y, W, BOT_H);
+        compositeCtx.clip();
+
+        if (state.cameraReady && cameraVideo.readyState >= 2) {
+          const vw = cameraVideo.videoWidth || 720;
+          const vh = cameraVideo.videoHeight || 960;
+          const scale = Math.max(W / vw, BOT_H / vh);
+          const drawW = vw * scale;
+          const drawH = vh * scale;
+          const dx = (W - drawW) / 2;
+          const dy = BOT_Y + (BOT_H - drawH) / 2;
+
+          if (state.isMirrored && state.facingMode === 'user') {
+            compositeCtx.translate(W, 0);
+            compositeCtx.scale(-1, 1);
+            compositeCtx.drawImage(cameraVideo, W - dx - drawW, dy, drawW, drawH);
+          } else {
+            compositeCtx.drawImage(cameraVideo, dx, dy, drawW, drawH);
+          }
+        } else {
+          // Animated studio fallback for camera-less environments
+          const bgGrad = compositeCtx.createLinearGradient(0, BOT_Y, 0, H);
+          bgGrad.addColorStop(0, '#1e293b');
+          bgGrad.addColorStop(1, '#020617');
+          compositeCtx.fillStyle = bgGrad;
+          compositeCtx.fillRect(0, BOT_Y, W, BOT_H);
+
+          const pulse = 1 + Math.sin(now / 220) * 0.08;
+          compositeCtx.fillStyle = 'rgba(99, 102, 241, 0.2)';
+          compositeCtx.beginPath();
+          compositeCtx.arc(W / 2, BOT_Y + BOT_H / 2 - 40, 120 * pulse, 0, Math.PI * 2);
+          compositeCtx.fill();
+
+          compositeCtx.fillStyle = '#e2e8f0';
+          compositeCtx.font = '800 32px "Noto Sans TC", sans-serif';
+          compositeCtx.textAlign = 'center';
+          compositeCtx.fillText('質數與合成數 Beat Challenge', W / 2, BOT_Y + BOT_H / 2 - 30);
+          compositeCtx.fillStyle = '#94a3b8';
+          compositeCtx.font = '600 22px "Noto Sans TC", sans-serif';
+          compositeCtx.fillText('（未連接鏡頭・模擬舞台錄影模式）', W / 2, BOT_Y + BOT_H / 2 + 20);
+        }
+
+        // Optional Reels bottom-frame subtle decorative corner accents
+        if (state.reelsDeco) {
+          compositeCtx.save();
+          const vigGrad = compositeCtx.createLinearGradient(0, H - 140, 0, H);
+          vigGrad.addColorStop(0, 'rgba(2, 6, 23, 0)');
+          vigGrad.addColorStop(1, 'rgba(2, 6, 23, 0.52)');
+          compositeCtx.fillStyle = vigGrad;
+          compositeCtx.fillRect(0, H - 140, W, 140);
+
+          const badgeScale = 1 + beatBounce * 0.08;
+          compositeCtx.translate(36, H - 42);
+          compositeCtx.scale(badgeScale, badgeScale);
+          compositeCtx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+          drawRoundedRect(compositeCtx, 0, -22, 210, 40, 20);
+          compositeCtx.fill();
+          compositeCtx.strokeStyle = 'rgba(253, 230, 138, 0.45)';
+          compositeCtx.lineWidth = 2;
+          compositeCtx.stroke();
+          compositeCtx.fillStyle = '#fde68a';
+          compositeCtx.font = '800 18px "Noto Sans TC", "Inter", sans-serif';
+          compositeCtx.textAlign = 'left';
+          compositeCtx.textBaseline = 'middle';
+          compositeCtx.fillText('♫ 1–100 質合挑戰', 16, -1);
+          compositeCtx.restore();
+        }
+
+        // School / Class Watermark Pill with Crest (bottom-right of video frame)
+        const wmText = (state.schoolWatermark || '').trim();
+        if (wmText) {
+          compositeCtx.save();
+          compositeCtx.font = '800 22px "Noto Sans TC", "Inter", sans-serif';
+          const textW = compositeCtx.measureText(wmText).width;
+          const hasLogo = !!cleanSchoolLogoCanvas;
+          const logoW = hasLogo ? 34 : 0;
+          const logoH = hasLogo ? 40 : 0;
+          const pillH = 52;
+          const pillW = Math.min(W - 48, textW + (hasLogo ? logoW + 40 : 34));
+          const px = W - pillW - 22;
+          const py = H - pillH - 20;
+
+          compositeCtx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+          drawRoundedRect(compositeCtx, px, py, pillW, pillH, 26);
+          compositeCtx.fill();
+          compositeCtx.strokeStyle = 'rgba(253, 230, 138, 0.65)';
+          compositeCtx.lineWidth = 2;
+          compositeCtx.stroke();
+
+          if (hasLogo) {
+            const lx = px + 10;
+            const ly = py + (pillH - logoH) / 2;
+            compositeCtx.fillStyle = '#ffffff';
+            drawRoundedRect(compositeCtx, lx - 2, ly - 2, logoW + 4, logoH + 4, 8);
+            compositeCtx.fill();
+            compositeCtx.drawImage(cleanSchoolLogoCanvas, lx, ly, logoW, logoH);
+          }
+
+          compositeCtx.fillStyle = '#fef3c7';
+          compositeCtx.textAlign = hasLogo ? 'left' : 'center';
+          compositeCtx.textBaseline = 'middle';
+          const textX = hasLogo ? px + logoW + 22 : px + pillW / 2;
+          const maxTextW = hasLogo ? pillW - logoW - 34 : pillW - 24;
+          compositeCtx.fillText(wmText, textX, py + pillH / 2 + 1, maxTextW);
+          compositeCtx.restore();
+        }
+
+        // Big countdown overlay inside bottom half
+        if (state.bigCountdown) {
+          compositeCtx.fillStyle = 'rgba(0,0,0,0.28)';
+          compositeCtx.fillRect(0, BOT_Y, W, BOT_H);
+          compositeCtx.fillStyle = '#ffffff';
+          compositeCtx.font = '900 130px "Inter", "Noto Sans TC", sans-serif';
+          compositeCtx.textAlign = 'center';
+          compositeCtx.textBaseline = 'middle';
+          compositeCtx.fillText(state.bigCountdown, W / 2, BOT_Y + BOT_H / 2);
+        }
+
+        compositeCtx.restore();
+      }
+
+      function startCompositeLoop() {
+        stopCompositeLoop();
+        function tick() {
+          paintCompositeFrame();
+          if (state.phase !== 'idle' && state.phase !== 'finished') {
+            compositeRafId = requestAnimationFrame(tick);
+          } else {
+            compositeRafId = null;
+          }
+        }
+        tick();
+      }
+
+      function stopCompositeLoop() {
+        if (compositeRafId) {
+          cancelAnimationFrame(compositeRafId);
+          compositeRafId = null;
+        }
+      }
+
+      // ===================== MEDIA RECORDER =====================
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let recTimerInterval = null;
+
+      function pickSupportedMime() {
+        const candidates = [
+          { mime: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' },
+          { mime: 'video/mp4;codecs=avc1', ext: 'mp4' },
+          { mime: 'video/mp4', ext: 'mp4' },
+          { mime: 'video/webm;codecs=vp9,opus', ext: 'webm' },
+          { mime: 'video/webm;codecs=vp8,opus', ext: 'webm' },
+          { mime: 'video/webm', ext: 'webm' }
+        ];
+        if (typeof MediaRecorder === 'undefined') return null;
+        for (const c of candidates) {
+          if (MediaRecorder.isTypeSupported(c.mime)) return c;
+        }
+        return { mime: '', ext: 'mp4' };
+      }
+
+      function startCompositeRecording() {
+        const mimeInfo = pickSupportedMime();
+        if (!mimeInfo) {
+          showToast('此瀏覽器不支援網頁錄影，自動改為純練習模式');
+          return false;
+        }
+
+        try {
+          // Ensure first frame is painted before capturing stream
+          paintCompositeFrame();
+          const videoStream = compositeCanvas.captureStream(30);
+          const tracks = [...videoStream.getVideoTracks()];
+          if (recordDest && recordDest.stream.getAudioTracks().length > 0) {
+            tracks.push(...recordDest.stream.getAudioTracks());
+          }
+          const combinedStream = new MediaStream(tracks);
+
+          recordedChunks = [];
+          const options = {};
+          if (mimeInfo.mime) options.mimeType = mimeInfo.mime;
+          options.videoBitsPerSecond = 2500000;
+
+          try {
+            mediaRecorder = new MediaRecorder(combinedStream, options);
+          } catch (_) {
+            mediaRecorder = mimeInfo.mime
+              ? new MediaRecorder(combinedStream, { mimeType: mimeInfo.mime })
+              : new MediaRecorder(combinedStream);
+          }
+
+          state.recordedExt = mimeInfo.ext;
+          state.recordedMime = mediaRecorder.mimeType || mimeInfo.mime || 'video/mp4';
+
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+          };
+
+          mediaRecorder.onstop = () => {
+            const actualMime = (mediaRecorder && mediaRecorder.mimeType) || state.recordedMime || 'video/mp4';
+            state.recordedMime = actualMime;
+            state.recordedExt = actualMime.toLowerCase().includes('webm') ? 'webm' : 'mp4';
+            const blob = new Blob(recordedChunks, { type: actualMime });
+            state.recordedBlob = blob;
+            if (state.recordedBlobUrl) URL.revokeObjectURL(state.recordedBlobUrl);
+            state.recordedBlobUrl = URL.createObjectURL(blob);
+            openResultModal(true);
+          };
+
+          // 1000ms timeslice avoids rapid-chunk MP4 muxing quirks on iPadOS Safari
+          mediaRecorder.start(1000);
+          state.isRecording = true;
+          state.recordStartTime = Date.now();
+          recIndicator.classList.remove('hidden');
+          updateHUD();
+          recTimer.textContent = '00:00';
+          clearInterval(recTimerInterval);
+          recTimerInterval = setInterval(() => {
+            const sec = Math.floor((Date.now() - state.recordStartTime) / 1000);
+            const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+            const ss = String(sec % 60).padStart(2, '0');
+            recTimer.textContent = `${mm}:${ss}`;
+          }, 250);
+
+          return true;
+        } catch (err) {
+          showToast('啟動錄影失敗，改為純練習模式');
+          return false;
+        }
+      }
+
+      function stopCompositeRecording(shouldOpenResult) {
+        clearInterval(recTimerInterval);
+        recIndicator.classList.add('hidden');
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          if (!shouldOpenResult) {
+            mediaRecorder.onstop = null;
+          }
+          mediaRecorder.stop();
+        } else if (shouldOpenResult) {
+          openResultModal(false);
+        }
+        state.isRecording = false;
+      }
+
+      // ===================== PRECISION BEAT SCHEDULER =====================
+      let schedulerTimer = null;
+      let nextBeatTime = 0;
+      let stepCounter = 0;
+      let scheduledUiTimers = [];
+
+      function clearAllTimers() {
+        clearInterval(schedulerTimer);
+        schedulerTimer = null;
+        scheduledUiTimers.forEach(id => clearTimeout(id));
+        scheduledUiTimers = [];
+        stopCompositeLoop();
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+      }
+
+      function scheduleUiAt(audioTime, fn) {
+        const delayMs = Math.max(0, (audioTime - audioCtx.currentTime) * 1000);
+        const id = setTimeout(fn, delayMs);
+        scheduledUiTimers.push(id);
+      }
+
+      function getBeatsPerRound() {
+        // 8 intro beats + 8 play beats + (optional 4 reveal beats)
+        return 16 + (state.revealAfterRound ? 4 : 0);
+      }
+
+      function scheduleSingleBeat(globalStep, time) {
+        const beatsPerRound = getBeatsPerRound();
+        const roundIdx = Math.floor(globalStep / beatsPerRound);
+        const beatInRound = globalStep % beatsPerRound;
+
+        if (roundIdx >= state.roundsData.length) {
+          scheduleUiAt(time, () => {
+            finishChallenge();
+          });
+          clearInterval(schedulerTimer);
+          schedulerTimer = null;
+          return;
+        }
+
+        // Compute round BPM
+        const roundBpm = state.speedUpPerRound
+          ? Math.min(150, state.baseBpm + roundIdx * 8)
+          : state.baseBpm;
+
+        // Sound synthesis per beat
+        if (beatInRound < 8) {
+          // Intro 8 beats: cards appear one by one; beats 4,5,6,7 play countdown chimes
+          playKick(time);
+          playHiHat(time + (60 / roundBpm) * 0.5);
+          if (beatInRound === 4) playClave(time, 660, 0.38);
+          if (beatInRound === 5) playClave(time, 740, 0.42);
+          if (beatInRound === 6) playClave(time, 880, 0.46);
+          if (beatInRound === 7) playClave(time, 1175, 0.55);
+        } else if (beatInRound < 16) {
+          // Active play 8 beats: steady strong beat
+          playKick(time);
+          playClave(time, (beatInRound % 4 === 0) ? 980 : 720, 0.4);
+          playHiHat(time + (60 / roundBpm) * 0.5);
+        } else {
+          // Reveal phase (4 beats)
+          if (beatInRound === 16) {
+            playRevealChime(time);
+          } else {
+            playHiHat(time);
+          }
+        }
+
+        // Schedule UI state sync
+        scheduleUiAt(time, () => {
+          if (state.phase === 'idle' || state.phase === 'finished') return;
+          state.currentRoundIdx = roundIdx;
+          state.currentBpm = roundBpm;
+          pulseBeatLight();
+
+          if (beatInRound < 8) {
+            state.phase = 'intro';
+            state.visibleCardsCount = beatInRound + 1;
+            state.activeCardIdx = -1;
+            if (beatInRound < 4) {
+              state.bigCountdown = '';
+              state.phaseMessage = `第 ${roundIdx + 1} 回合預覽數字卡...`;
+            } else {
+              const cdLabels = ['3', '2', '1', 'GO!'];
+              const cdIdx = beatInRound - 4;
+              state.bigCountdown = cdLabels[cdIdx];
+              state.phaseMessage = `預備... ${state.bigCountdown}`;
+              speakCountdown(cdIdx);
+            }
+          } else if (beatInRound < 16) {
+            state.phase = 'play';
+            state.visibleCardsCount = 8;
+            state.activeCardIdx = beatInRound - 8;
+            state.bigCountdown = '';
+            state.phaseMessage = state.trapOne
+              ? '踩拍讀出：「質！」／「合！」／「唔係！」'
+              : '踩拍讀出：「質數！」／「合成數！」';
+          } else {
+            state.phase = 'reveal';
+            state.visibleCardsCount = 8;
+            state.activeCardIdx = -1;
+            state.bigCountdown = '';
+            state.phaseMessage = '答案揭曉！核對一下啱唔啱？';
+          }
+
+          renderCards();
+          updateHUD();
+        });
+      }
+
+      async function startChallenge(withRecording) {
+        // CRITICAL for iPadOS Safari: unlock AudioContext & TTS synchronously inside user gesture BEFORE any await!
+        ensureAudioGraph();
+        prewarmSpeech();
+
+        const shouldRecord = withRecording && !state.projectionMode;
+        if (shouldRecord && !state.cameraReady) {
+          await initCamera();
+          connectMicToAudioGraph();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          try { await audioCtx.resume(); } catch (_) {}
+        }
+
+        clearAllTimers();
+
+        state.roundsData = buildAllRounds(state);
+        state.currentRoundIdx = 0;
+        state.currentBpm = state.baseBpm;
+        state.phase = 'intro';
+        state.visibleCardsCount = 0;
+        state.activeCardIdx = -1;
+        state.bigCountdown = '';
+        state.phaseMessage = '即將開始...';
+
+        idleControls.classList.add('hidden');
+        quickCamTools.classList.add('hidden');
+        activeControls.classList.remove('hidden');
+
+        renderCards();
+        updateHUD();
+
+        if (shouldRecord) {
+          startCompositeRecording();
+          startCompositeLoop();
+        }
+
+        stepCounter = 0;
+        nextBeatTime = audioCtx.currentTime + 0.25;
+
+        const lookaheadSec = 0.12;
+        schedulerTimer = setInterval(() => {
+          const beatsPerRound = getBeatsPerRound();
+          while (nextBeatTime < audioCtx.currentTime + lookaheadSec) {
+            const rIdx = Math.floor(stepCounter / beatsPerRound);
+            const rBpm = state.speedUpPerRound
+              ? Math.min(150, state.baseBpm + rIdx * 8)
+              : state.baseBpm;
+            scheduleSingleBeat(stepCounter, nextBeatTime);
+            nextBeatTime += 60 / rBpm;
+            stepCounter++;
+            if (rIdx >= state.roundsData.length) break;
+          }
+        }, 25);
+      }
+
+      function finishChallenge() {
+        clearAllTimers();
+        const wasRecording = state.isRecording;
+        state.phase = 'finished';
+        state.activeCardIdx = -1;
+        state.bigCountdown = '';
+        state.phaseMessage = '挑戰完成！';
+        renderCards();
+        updateHUD();
+
+        activeControls.classList.add('hidden');
+        idleControls.classList.remove('hidden');
+        quickCamTools.classList.remove('hidden');
+
+        if (wasRecording) {
+          stopCompositeRecording(true);
+        } else {
+          openResultModal(false);
+        }
+      }
+
+      function cancelChallenge() {
+        clearAllTimers();
+        stopCompositeRecording(false);
+        state.phase = 'idle';
+        state.currentRoundIdx = 0;
+        state.currentBpm = state.baseBpm;
+        state.visibleCardsCount = 8;
+        state.activeCardIdx = -1;
+        state.bigCountdown = '';
+        state.phaseMessage = '口令：「質！」／「合！」（預備按下方開始）';
+        activeControls.classList.add('hidden');
+        idleControls.classList.remove('hidden');
+        quickCamTools.classList.remove('hidden');
+        renderCards();
+        updateHUD();
+        showToast('已停止挑戰');
+      }
+
+      // ===================== RESULT MODAL =====================
+      function openResultModal(hasVideo) {
+        resultTitle.textContent = hasVideo ? '挑戰完成！同屏短片已合成' : '練習完成！核對標準答案';
+
+        if (hasVideo && state.recordedBlobUrl) {
+          videoReviewContainer.classList.remove('hidden');
+          practiceSummaryBanner.classList.add('hidden');
+          recordedVideoPlayer.src = state.recordedBlobUrl;
+          recordedVideoPlayer.load();
+          const now = new Date();
+          const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+          state.recordedFilename = `質數合成數-BeatChallenge-${stamp}.${state.recordedExt}`;
+          downloadVideoBtn.href = state.recordedBlobUrl;
+          downloadVideoBtn.download = state.recordedFilename;
+          videoFormatNote.textContent = `影片格式：${state.recordedExt.toUpperCase()}（9:16 直度同屏合成，本地裝置產生）`;
+
+          // Show native iPadOS / iOS Share-to-Photos button when supported
+          let canNativeShare = false;
+          if (state.recordedBlob && navigator.canShare && typeof File !== 'undefined') {
+            try {
+              const testFile = new File([state.recordedBlob], state.recordedFilename, { type: state.recordedMime || 'video/mp4' });
+              canNativeShare = navigator.canShare({ files: [testFile] });
+            } catch (_) {
+              canNativeShare = false;
+            }
+          }
+          if (canNativeShare) {
+            shareVideoBtn.classList.remove('hidden');
+          } else {
+            shareVideoBtn.classList.add('hidden');
+          }
+        } else {
+          videoReviewContainer.classList.add('hidden');
+          practiceSummaryBanner.classList.remove('hidden');
+        }
+
+        // Build answer sheet
+        answerSummaryList.innerHTML = '';
+        state.roundsData.forEach((deck, rIdx) => {
+          const block = document.createElement('div');
+          block.className = 'p-2.5 rounded-xl bg-slate-800/70 border border-white/10';
+          const heading = document.createElement('div');
+          heading.className = 'text-[11px] font-bold text-amber-300 mb-1.5';
+          heading.textContent = `第 ${rIdx + 1} 回合`;
+          block.appendChild(heading);
+
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-4 gap-1.5';
+          deck.forEach(num => {
+            const cls = classifyNumber(num);
+            const pill = document.createElement('div');
+            const colorCls = cls === 'prime'
+              ? 'bg-sky-500/20 border-sky-400/50 text-sky-100'
+              : (cls === 'composite'
+                ? 'bg-orange-500/20 border-orange-400/50 text-orange-100'
+                : 'bg-slate-600/40 border-slate-400/50 text-slate-200');
+            pill.className = `px-1.5 py-1 rounded-lg border text-center ${colorCls}`;
+            pill.innerHTML = `<div class="text-sm font-black leading-tight">${num}</div><div class="text-[9px] font-bold opacity-90">${getClassLabel(cls)}</div>`;
+            grid.appendChild(pill);
+          });
+          block.appendChild(grid);
+          answerSummaryList.appendChild(block);
+        });
+
+        resultModal.classList.remove('hidden');
+      }
+
+      // ===================== SETTINGS MODAL LOGIC =====================
+      let draftSettings = {};
+
+      function syncSettingsModalUI() {
+        document.querySelectorAll('.level-opt').forEach(btn => {
+          const active = btn.dataset.level === draftSettings.level;
+          btn.className = `level-opt p-2.5 rounded-xl border text-left transition ${
+            active
+              ? 'bg-amber-400/20 border-amber-400 text-amber-100'
+              : 'bg-slate-800/60 border-white/10 text-slate-300 hover:bg-slate-800'
+          }`;
+        });
+
+        if (draftSettings.level === 'custom') {
+          customNumbersBox.classList.remove('hidden');
+          roundsSettingRow.classList.add('hidden');
+          updateCustomHint();
+        } else {
+          customNumbersBox.classList.add('hidden');
+          roundsSettingRow.classList.remove('hidden');
+        }
+
+        bpmSlider.value = String(draftSettings.baseBpm);
+        bpmValueLabel.textContent = `${draftSettings.baseBpm} BPM`;
+
+        roundsValueLabel.textContent = `${draftSettings.totalRounds} 回合`;
+        document.querySelectorAll('.round-opt').forEach(btn => {
+          const active = Number(btn.dataset.rounds) === draftSettings.totalRounds;
+          btn.className = `round-opt py-1.5 rounded-lg border text-xs font-bold transition ${
+            active
+              ? 'bg-amber-400 border-amber-300 text-slate-950'
+              : 'bg-slate-800 border-white/10 text-slate-300 hover:bg-slate-700'
+          }`;
+        });
+
+        trapOneToggle.checked = draftSettings.trapOne;
+        revealToggle.checked = draftSettings.revealAfterRound;
+        speedUpToggle.checked = draftSettings.speedUpPerRound;
+        reelsDecoToggle.checked = draftSettings.reelsDeco;
+        schoolWatermarkInput.value = draftSettings.schoolWatermark || '';
+
+        document.querySelectorAll('.voice-opt').forEach(btn => {
+          const active = btn.dataset.voice === draftSettings.voiceMode;
+          btn.className = `voice-opt py-1.5 px-2 rounded-lg border text-xs font-bold transition ${
+            active
+              ? 'bg-amber-400 border-amber-300 text-slate-950'
+              : 'bg-slate-800 border-white/10 text-slate-300 hover:bg-slate-700'
+          }`;
+        });
+      }
+
+      function updateCustomHint() {
+        const nums = parseCustomNumbers(customNumbersInput.value);
+        const rCount = Math.max(1, Math.ceil(nums.length / 8));
+        customNumbersHint.textContent = nums.length > 0
+          ? `已辨識 ${nums.length} 個有效數字（共 ${rCount} 回合，不足 8 個會自動補齊）`
+          : '請至少輸入 1 個介乎 1 至 100 嘅整數';
+      }
+
+      // ===================== EVENT LISTENERS =====================
+      enableCameraBtn.addEventListener('click', () => {
+        initCamera();
+      });
+
+      toggleMirrorBtn.addEventListener('click', () => {
+        state.isMirrored = !state.isMirrored;
+        updateMirrorUI();
+        showToast(state.isMirrored ? '已開啟自拍鏡像' : '已關閉鏡像');
+      });
+
+      switchCamBtn.addEventListener('click', () => {
+        state.facingMode = state.facingMode === 'user' ? 'environment' : 'user';
+        if (state.cameraReady) {
+          initCamera();
+        } else {
+          showToast(state.facingMode === 'user' ? '已設為前置鏡頭' : '已設為後置鏡頭');
+        }
+      });
+
+      toggleMuteBtn.addEventListener('click', () => {
+        state.isMuted = !state.isMuted;
+        if (speakerGain) {
+          speakerGain.gain.value = state.isMuted ? 0 : 0.42;
+        }
+        toggleMuteBtn.innerHTML = state.isMuted
+          ? '<i data-lucide="volume-x" class="w-4 h-4 text-rose-400"></i>'
+          : '<i data-lucide="volume-2" class="w-4 h-4"></i>';
+        if (window.lucide) lucide.createIcons();
+        showToast(state.isMuted ? '已靜音（錄影仍會保留節拍聲）' : '已開啟節拍聲');
+      });
+
+      previewDeckBtn.addEventListener('click', () => {
+        state.roundsData = buildAllRounds(state);
+        state.currentRoundIdx = 0;
+        state.visibleCardsCount = 8;
+        renderCards();
+        updateHUD();
+        showToast('已重新抽取 1–100 數字卡');
+      });
+
+      startRecordBtn.addEventListener('click', () => startChallenge(true));
+      startPracticeBtn.addEventListener('click', () => startChallenge(false));
+      stopChallengeBtn.addEventListener('click', cancelChallenge);
+
+      function openSettingsModal() {
+        draftSettings = {
+          level: state.level,
+          baseBpm: state.baseBpm,
+          totalRounds: state.totalRounds,
+          trapOne: state.trapOne,
+          revealAfterRound: state.revealAfterRound,
+          speedUpPerRound: state.speedUpPerRound,
+          customRaw: state.customRaw,
+          schoolWatermark: state.schoolWatermark,
+          voiceMode: state.voiceMode,
+          reelsDeco: state.reelsDeco
+        };
+        customNumbersInput.value = draftSettings.customRaw;
+        syncSettingsModalUI();
+        settingsModal.classList.remove('hidden');
+      }
+
+      openSettingsBtn.addEventListener('click', openSettingsModal);
+
+      closeSettingsBtn.addEventListener('click', () => {
+        settingsModal.classList.add('hidden');
+      });
+
+      document.querySelectorAll('.level-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          draftSettings.level = btn.dataset.level;
+          draftSettings.baseBpm = LEVEL_CONFIG[draftSettings.level].defaultBpm;
+          syncSettingsModalUI();
+        });
+      });
+
+      document.querySelectorAll('.round-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          draftSettings.totalRounds = Number(btn.dataset.rounds);
+          syncSettingsModalUI();
+        });
+      });
+
+      document.querySelectorAll('.voice-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          draftSettings.voiceMode = btn.dataset.voice;
+          syncSettingsModalUI();
+        });
+      });
+
+      bpmSlider.addEventListener('input', () => {
+        draftSettings.baseBpm = Number(bpmSlider.value);
+        bpmValueLabel.textContent = `${draftSettings.baseBpm} BPM`;
+      });
+
+      customNumbersInput.addEventListener('input', () => {
+        draftSettings.customRaw = customNumbersInput.value;
+        updateCustomHint();
+      });
+
+      trapOneToggle.addEventListener('change', () => {
+        draftSettings.trapOne = trapOneToggle.checked;
+      });
+      revealToggle.addEventListener('change', () => {
+        draftSettings.revealAfterRound = revealToggle.checked;
+      });
+      speedUpToggle.addEventListener('change', () => {
+        draftSettings.speedUpPerRound = speedUpToggle.checked;
+      });
+      reelsDecoToggle.addEventListener('change', () => {
+        draftSettings.reelsDeco = reelsDecoToggle.checked;
+      });
+      schoolWatermarkInput.addEventListener('input', () => {
+        draftSettings.schoolWatermark = schoolWatermarkInput.value.slice(0, 28);
+      });
+
+      openShareFromSettingsBtn.addEventListener('click', () => {
+        openShareModalWithConfig(draftSettings);
+      });
+
+      saveSettingsBtn.addEventListener('click', () => {
+        state.level = draftSettings.level;
+        state.baseBpm = draftSettings.baseBpm;
+        state.currentBpm = draftSettings.baseBpm;
+        state.totalRounds = draftSettings.totalRounds;
+        state.trapOne = draftSettings.trapOne;
+        state.revealAfterRound = draftSettings.revealAfterRound;
+        state.speedUpPerRound = draftSettings.speedUpPerRound;
+        state.customRaw = draftSettings.customRaw;
+        state.schoolWatermark = (draftSettings.schoolWatermark || '').trim();
+        state.voiceMode = draftSettings.voiceMode;
+        state.reelsDeco = draftSettings.reelsDeco;
+        saveLocalPrefs();
+
+        state.roundsData = buildAllRounds(state);
+        state.currentRoundIdx = 0;
+        state.phase = 'idle';
+        state.visibleCardsCount = 8;
+        state.activeCardIdx = -1;
+        state.phaseMessage = state.trapOne
+          ? '口令：「質！」／「合！」／見到 1 講「唔係！」'
+          : '口令：「質！」／「合！」（預備按下方開始）';
+
+        renderCards();
+        updateHUD();
+        settingsModal.classList.add('hidden');
+        showToast('設定已更新！');
+      });
+
+      // Share & QR Modal Listeners
+      closeShareBtn.addEventListener('click', () => {
+        shareModal.classList.add('hidden');
+      });
+
+      copyShareUrlBtn.addEventListener('click', async () => {
+        const url = shareUrlInput.value;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(url);
+          } else {
+            shareUrlInput.select();
+            document.execCommand('copy');
+          }
+          showToast('已複製題庫分享連結！');
+        } catch (_) {
+          shareUrlInput.select();
+          showToast('請長按上方網址手動複製');
+        }
+      });
+
+      downloadQrBtn.addEventListener('click', () => {
+        // Compose a clean printable QR poster card (480x580)
+        const poster = document.createElement('canvas');
+        poster.width = 480;
+        poster.height = 580;
+        const pctx = poster.getContext('2d');
+        pctx.fillStyle = '#ffffff';
+        pctx.fillRect(0, 0, poster.width, poster.height);
+
+        pctx.fillStyle = '#1e3a8a';
+        pctx.fillRect(0, 0, poster.width, 86);
+        if (cleanSchoolLogoCanvas) {
+          pctx.fillStyle = '#ffffff';
+          drawRoundedRect(pctx, 20, 13, 52, 60, 8);
+          pctx.fill();
+          pctx.drawImage(cleanSchoolLogoCanvas, 23, 16, 46, 54);
+        }
+        pctx.fillStyle = '#fde68a';
+        pctx.font = '800 18px "Noto Sans TC", "Inter", sans-serif';
+        pctx.textAlign = 'center';
+        pctx.textBaseline = 'middle';
+        pctx.fillText(state.schoolWatermark || DEFAULT_SCHOOL_NAME, poster.width / 2 + 18, 28);
+        pctx.fillStyle = '#ffffff';
+        pctx.font = '800 22px "Noto Sans TC", "Inter", sans-serif';
+        pctx.fillText('質數與合成數 Beat Challenge', poster.width / 2 + 18, 58);
+
+        pctx.drawImage(qrCanvas, 65, 102, 350, 350);
+
+        pctx.fillStyle = '#0f172a';
+        pctx.font = '800 20px "Noto Sans TC", "Inter", sans-serif';
+        pctx.fillText('iPad 掃碼即開同套題目', poster.width / 2, 480);
+
+        pctx.fillStyle = '#475569';
+        pctx.font = '700 15px "Noto Sans TC", "Inter", sans-serif';
+        pctx.fillText(shareSummaryText.textContent || '', poster.width / 2, 520, poster.width - 40);
+
+        const a = document.createElement('a');
+        a.href = poster.toDataURL('image/png');
+        a.download = '質數合成數-BeatChallenge-QR.png';
+        a.click();
+        showToast('已下載 QR Code 圖片！');
+      });
+
+      // Projection Mode Listeners
+      toggleProjectionBtn.addEventListener('click', () => {
+        state.projectionMode = true;
+        applyProjectionModeUI();
+        showToast('已切換至全班投影模式');
+      });
+
+      exitProjectionBtn.addEventListener('click', () => {
+        if (state.phase === 'intro' || state.phase === 'play' || state.phase === 'reveal') {
+          cancelChallenge();
+        }
+        state.projectionMode = false;
+        applyProjectionModeUI();
+        showToast('已返回 9:16 自拍錄影模式');
+      });
+
+      projSettingsBtn.addEventListener('click', openSettingsModal);
+      projShareBtn.addEventListener('click', () => openShareModalWithConfig(state));
+      projShuffleBtn.addEventListener('click', () => {
+        state.roundsData = buildAllRounds(state);
+        state.currentRoundIdx = 0;
+        state.visibleCardsCount = 8;
+        renderCards();
+        updateHUD();
+        showToast('已重新抽取 1–100 數字卡');
+      });
+      projStartBtn.addEventListener('click', () => startChallenge(false));
+      projStopBtn.addEventListener('click', cancelChallenge);
+
+      // Native Share-to-Photos for Recorded Video (iPadOS Safari)
+      shareVideoBtn.addEventListener('click', async () => {
+        if (!state.recordedBlob || !navigator.share) return;
+        try {
+          const file = new File([state.recordedBlob], state.recordedFilename, {
+            type: state.recordedMime || 'video/mp4'
+          });
+          await navigator.share({
+            files: [file],
+            title: '質數與合成數 Beat Challenge'
+          });
+        } catch (err) {
+          if (err && err.name !== 'AbortError') {
+            showToast('未能開啟系統分享，請按「下載短片」');
+          }
+        }
+      });
+
+      closeResultBtn.addEventListener('click', () => {
+        resultModal.classList.add('hidden');
+        recordedVideoPlayer.pause();
+        state.phase = 'idle';
+        state.currentRoundIdx = 0;
+        state.visibleCardsCount = 8;
+        state.phaseMessage = '口令：「質！」／「合！」（預備按下方開始）';
+        renderCards();
+        updateHUD();
+      });
+
+      playAgainBtn.addEventListener('click', () => {
+        resultModal.classList.add('hidden');
+        recordedVideoPlayer.pause();
+        state.roundsData = buildAllRounds(state);
+        state.currentRoundIdx = 0;
+        state.phase = 'idle';
+        state.visibleCardsCount = 8;
+        state.activeCardIdx = -1;
+        state.phaseMessage = '已抽出新卡！預備好即可開始';
+        renderCards();
+        updateHUD();
+      });
+
+      // ===================== INITIALIZE =====================
+      function init() {
+        initSchoolLogo();
+        loadLocalPrefs();
+        const loadedFromUrl = applyUrlParams();
+        state.roundsData = buildAllRounds(state);
+        applyProjectionModeUI();
+        renderCards();
+        updateHUD();
+        if (window.lucide) {
+          lucide.createIcons();
+        }
+        if (loadedFromUrl) {
+          showToast('已載入老師分享嘅題庫設定！');
+        }
+      }
+
+      window.addEventListener('load', init);
+    })();
+  </script>
+</body>
+</html>
