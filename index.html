@@ -63,9 +63,37 @@
     }
     .card-active {
       border-color: #16a34a !important;
-      box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.35), 0 8px 20px rgba(22, 163, 74, 0.25);
+      box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.4), 0 8px 20px rgba(22, 163, 74, 0.3);
       transform: scale(1.06);
       z-index: 10;
+    }
+    .card-wrong-shake {
+      animation: wrongShake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+      border-color: #dc2626 !important;
+      box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.45), 0 8px 20px rgba(220, 38, 38, 0.35);
+      z-index: 12;
+    }
+    @keyframes wrongShake {
+      0%, 100% { transform: translateX(0) scale(1.05); }
+      20% { transform: translateX(-6px) scale(1.07); }
+      40% { transform: translateX(6px) scale(1.07); }
+      60% { transform: translateX(-4px) scale(1.05); }
+      80% { transform: translateX(4px) scale(1.05); }
+    }
+    .card-correct-pop {
+      animation: correctPop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes correctPop {
+      0% { transform: scale(0.95); }
+      60% { transform: scale(1.08); }
+      100% { transform: scale(1.02); }
+    }
+    .timer-urgent {
+      animation: pulseUrgent 0.6s infinite;
+    }
+    @keyframes pulseUrgent {
+      0%, 100% { transform: scale(1); background-color: #dc2626; color: #ffffff; }
+      50% { transform: scale(1.08); background-color: #ef4444; color: #ffffff; }
     }
     .mirror-video {
       transform: scaleX(-1);
@@ -143,8 +171,8 @@
   <!-- Main 9:16 Vertical Stage Container -->
   <main id="appFrame" class="phone-frame relative flex flex-col overflow-hidden bg-slate-950 sm:rounded-[28px] shadow-2xl border border-white/10">
 
-    <!-- ================= TOP GAME ZONE (~38% height) ================= -->
-    <section id="gameZone" class="relative flex flex-col justify-between bg-gradient-to-b from-amber-200 via-amber-100 to-yellow-100 px-3 pt-2.5 pb-3 border-b-4 border-amber-400 shrink-0" style="height: 39%;">
+    <!-- ================= TOP GAME ZONE (~47% height for interactive cards) ================= -->
+    <section id="gameZone" class="relative flex flex-col justify-between bg-gradient-to-b from-amber-200 via-amber-100 to-yellow-100 px-2.5 pt-2 pb-2.5 border-b-4 border-amber-400 shrink-0" style="height: 47%;">
       <!-- Top Status Header -->
       <div class="flex items-center justify-between gap-1.5">
         <div class="flex items-center gap-1.5 min-w-0">
@@ -156,28 +184,31 @@
           <span id="roundBadge" class="px-2 py-0.5 rounded-full bg-white/90 text-amber-900 text-[11px] font-bold border border-amber-300 truncate">
             回合 1 / 3
           </span>
-          <span id="levelBadge" class="px-2 py-0.5 rounded-full bg-slate-900/85 text-amber-200 text-[11px] font-bold truncate">
+          <span id="levelBadge" class="hidden sm:inline-block px-2 py-0.5 rounded-full bg-slate-900/85 text-amber-200 text-[11px] font-bold truncate">
             Lv 2 進階
           </span>
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
-          <span id="bpmBadge" class="px-2 py-0.5 rounded-full bg-white/90 text-slate-800 text-[11px] font-extrabold border border-amber-300">
-            105 BPM
+          <span id="bpmBadge" class="px-2 py-0.5 rounded-full bg-white/95 text-slate-900 text-[11px] font-extrabold border border-amber-300">
+            ⏱ 30s
           </span>
-          <div id="beatLight" class="w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white shadow-sm"></div>
+          <span id="voiceBadge" class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold shadow-sm">
+            女聲
+          </span>
+          <div id="beatLight" class="w-3 h-3 rounded-full bg-emerald-500 border-2 border-white shadow-sm"></div>
         </div>
       </div>
 
       <!-- Phase Banner (Countdown / Prompt) -->
       <div class="flex items-center justify-center my-1">
-        <div id="phaseBanner" class="px-3 py-0.5 rounded-full bg-amber-900/90 text-amber-50 text-xs font-extrabold tracking-wide shadow-sm flex items-center gap-1.5">
-          <span id="phaseText">口令：「質！」／「合！」（預備按下方開始）</span>
+        <div id="phaseBanner" class="px-3 py-0.5 rounded-full bg-amber-900/90 text-amber-50 text-[11px] sm:text-xs font-extrabold tracking-wide shadow-sm flex items-center gap-1.5">
+          <span id="phaseText">30 秒內點選每張卡「質數」或「合成數」，再踩拍開牌！</span>
         </div>
       </div>
 
       <!-- 2x4 Number Cards Grid -->
-      <div id="cardGrid" class="grid grid-cols-4 grid-rows-2 gap-2 flex-1 min-h-0">
+      <div id="cardGrid" class="grid grid-cols-4 grid-rows-2 gap-1.5 sm:gap-2 flex-1 min-h-0">
         <!-- 8 cards injected by JS -->
       </div>
 
@@ -211,11 +242,15 @@
         <div class="flex items-center gap-2">
           <button id="projStartBtn" type="button" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg transition active:scale-95">
             <i data-lucide="play" class="w-4 h-4"></i>
-            開始全班跟拍
+            開始 30 秒挑戰
           </button>
-          <button id="projStopBtn" type="button" class="hidden px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg transition active:scale-95">
+          <button id="projLockBtn" type="button" class="hidden px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg transition active:scale-95">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span id="projLockBtnText">鎖定答案・立即開牌 (0/8)</span>
+          </button>
+          <button id="projStopBtn" type="button" class="hidden px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg transition active:scale-95">
             <span class="w-2.5 h-2.5 rounded-sm bg-white"></span>
-            停止挑戰
+            停止
           </button>
           <button id="exitProjectionBtn" type="button" title="返回 9:16 自拍錄影模式" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
             <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
@@ -323,11 +358,15 @@
         </div>
       </div>
 
-      <!-- Bottom Active Challenge Stop Button (Minimal so face isn't blocked) -->
-      <div id="activeControls" class="hidden absolute bottom-4 inset-x-0 z-20 flex justify-center">
-        <button id="stopChallengeBtn" type="button" class="px-5 py-2.5 rounded-full bg-slate-950/75 hover:bg-red-600/90 text-white border border-white/25 text-xs font-extrabold flex items-center gap-2 backdrop-blur-md shadow-xl transition active:scale-95">
+      <!-- Bottom Active Challenge Controls (Lock answers during 30s select, or Stop) -->
+      <div id="activeControls" class="hidden absolute bottom-3 inset-x-3 z-20 flex items-center justify-center gap-2">
+        <button id="lockAnswersBtn" type="button" class="hidden flex-1 max-w-[270px] py-2.5 px-4 rounded-full bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-extrabold text-xs shadow-xl flex items-center justify-center gap-1.5 transition active:scale-95">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span id="lockAnswersBtnText">立即開牌 (0/8)</span>
+        </button>
+        <button id="stopChallengeBtn" type="button" class="px-4 py-2.5 rounded-full bg-slate-950/80 hover:bg-red-600/90 text-white border border-white/25 text-xs font-extrabold flex items-center gap-1.5 backdrop-blur-md shadow-xl transition active:scale-95 shrink-0">
           <span class="w-2.5 h-2.5 rounded-sm bg-red-400"></span>
-          停止挑戰
+          停止
         </button>
       </div>
     </section>
@@ -378,17 +417,28 @@
             <p id="customNumbersHint" class="text-[11px] text-slate-400 mt-1">已辨識 8 個有效數字（共 1 回合）</p>
           </div>
 
-          <!-- BPM Slider -->
+          <!-- Selection Time Limit -->
           <div>
             <div class="flex items-center justify-between mb-1.5">
-              <label for="bpmSlider" class="text-xs font-bold text-slate-300">節拍速度（BPM）</label>
-              <span id="bpmValueLabel" class="text-xs font-extrabold text-amber-300">105 BPM</span>
+              <label class="text-xs font-bold text-slate-300">每回合選答限時（學生按牌決定時間）</label>
+              <span id="timeLimitValueLabel" class="text-xs font-extrabold text-amber-300">30 秒</span>
             </div>
-            <input id="bpmSlider" type="range" min="80" max="140" step="5" value="105" class="w-full accent-amber-400 cursor-pointer" />
-            <div class="flex justify-between text-[10px] text-slate-400 mt-1">
-              <span>80 慢速</span>
-              <span>105 適中</span>
-              <span>140 極速</span>
+            <div class="grid grid-cols-5 gap-1.5" id="timeLimitButtons">
+              <button type="button" data-sec="15" class="time-opt py-1.5 rounded-lg border text-xs font-bold">15s</button>
+              <button type="button" data-sec="20" class="time-opt py-1.5 rounded-lg border text-xs font-bold">20s</button>
+              <button type="button" data-sec="30" class="time-opt py-1.5 rounded-lg border text-xs font-bold">30s</button>
+              <button type="button" data-sec="45" class="time-opt py-1.5 rounded-lg border text-xs font-bold">45s</button>
+              <button type="button" data-sec="60" class="time-opt py-1.5 rounded-lg border text-xs font-bold">60s</button>
+            </div>
+          </div>
+
+          <!-- Voice Gender Selector (Real Uploaded Voices) -->
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">開牌讀出答案語音（真人粵語錄音）</label>
+            <div id="voiceGenderButtons" class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-gender="female" class="gender-opt py-2 px-2 rounded-lg border text-xs font-bold transition">女聲</button>
+              <button type="button" data-gender="male" class="gender-opt py-2 px-2 rounded-lg border text-xs font-bold transition">男聲</button>
+              <button type="button" data-gender="alternate" class="gender-opt py-2 px-2 rounded-lg border text-xs font-bold transition">男女交替</button>
             </div>
           </div>
 
@@ -396,7 +446,7 @@
           <div id="roundsSettingRow">
             <div class="flex items-center justify-between mb-1.5">
               <label class="text-xs font-bold text-slate-300">挑戰回合數（每回合 8 張卡）</label>
-              <span id="roundsValueLabel" class="text-xs font-extrabold text-amber-300">3 回合</span>
+              <span id="roundsValueLabel" class="text-xs font-extrabold text-amber-300">1 回合</span>
             </div>
             <div class="grid grid-cols-5 gap-1.5" id="roundsButtons">
               <button type="button" data-rounds="1" class="round-opt py-1.5 rounded-lg border text-xs font-bold">1</button>
@@ -411,26 +461,18 @@
           <div class="space-y-3 pt-1">
             <label class="flex items-center justify-between gap-3 cursor-pointer">
               <div>
+                <div class="text-xs font-bold text-white">選答 30 秒時輕聲播放背景音樂</div>
+                <div class="text-[11px] text-slate-400">開牌時自動轉為全音量並對準「One, Two, Three, Go!」節奏</div>
+              </div>
+              <input id="bgmSelectToggle" type="checkbox" checked class="w-5 h-5 accent-emerald-500 rounded cursor-pointer" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 cursor-pointer">
+              <div>
                 <div class="text-xs font-bold text-white">加入「1」號陷阱模式</div>
-                <div class="text-[11px] text-slate-400">1 既非質數亦非合成數，見到要大叫「唔係！」</div>
+                <div class="text-[11px] text-slate-400">開啟後每張卡多一個「唔係」掣（1 既非質數亦非合成數）</div>
               </div>
               <input id="trapOneToggle" type="checkbox" class="w-5 h-5 accent-amber-400 rounded cursor-pointer" />
-            </label>
-
-            <label class="flex items-center justify-between gap-3 cursor-pointer">
-              <div>
-                <div class="text-xs font-bold text-white">每回合後自動揭曉答案</div>
-                <div class="text-[11px] text-slate-400">作答完停頓 4 拍著色核對（藍=質數、橙=合成數）</div>
-              </div>
-              <input id="revealToggle" type="checkbox" checked class="w-5 h-5 accent-emerald-500 rounded cursor-pointer" />
-            </label>
-
-            <label class="flex items-center justify-between gap-3 cursor-pointer">
-              <div>
-                <div class="text-xs font-bold text-white">每回合自動加速（+8 BPM）</div>
-                <div class="text-[11px] text-slate-400">越玩越快，提升緊張感與反應挑戰</div>
-              </div>
-              <input id="speedUpToggle" type="checkbox" class="w-5 h-5 accent-rose-500 rounded cursor-pointer" />
             </label>
 
             <label class="flex items-center justify-between gap-3 cursor-pointer">
@@ -440,16 +482,6 @@
               </div>
               <input id="reelsDecoToggle" type="checkbox" checked class="w-5 h-5 accent-indigo-400 rounded cursor-pointer" />
             </label>
-          </div>
-
-          <!-- Voice Countdown Mode -->
-          <div>
-            <label class="block text-xs font-bold text-slate-300 mb-1.5">前奏倒數語音提示（3, 2, 1, GO!）</label>
-            <div id="voiceModeButtons" class="grid grid-cols-3 gap-1.5">
-              <button type="button" data-voice="sfx" class="voice-opt py-1.5 px-2 rounded-lg border text-xs font-bold transition">純節拍音效</button>
-              <button type="button" data-voice="zh-HK" class="voice-opt py-1.5 px-2 rounded-lg border text-xs font-bold transition">粵語語音</button>
-              <button type="button" data-voice="en-US" class="voice-opt py-1.5 px-2 rounded-lg border text-xs font-bold transition">英語語音</button>
-            </div>
           </div>
 
           <!-- School / Class Watermark -->
@@ -525,6 +557,12 @@
         </div>
 
         <div class="p-4 overflow-y-auto custom-scroll space-y-4">
+          <!-- Total Score Banner -->
+          <div id="scoreSummaryBanner" class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/20 via-yellow-500/15 to-emerald-500/20 border border-amber-400/40 text-center">
+            <div id="scoreMainText" class="text-xl font-black text-amber-300 tracking-tight">本局總分：0 / 8</div>
+            <div id="scoreSubText" class="text-[11px] text-slate-200 font-bold mt-0.5">正確率 0%</div>
+          </div>
+
           <!-- Recorded Video Preview -->
           <div id="videoReviewContainer" class="hidden flex flex-col items-center gap-2">
             <video id="recordedVideoPlayer" class="w-full max-h-[340px] rounded-2xl bg-black border border-white/15" controls playsinline></video>
@@ -732,30 +770,49 @@
       }
 
       // ===================== APP STATE =====================
-      const STORAGE_KEY = 'prime_beat_challenge_prefs_v2';
+      const STORAGE_KEY = 'prime_beat_challenge_prefs_v3';
+
+      // Exact beat timeline measured from audio/bgm.mp3 (in seconds from 0.00s)
+      // 0.00-2.85s: Funk intro
+      // 2.90-5.20s: Callout #1 "Ooh! Ha-ha-ha! Hey! One, two, three, go!"
+      // 5.25-7.90s: Groove #1 (4 beats for top row cards 0..3)
+      // 8.10-10.40s: Callout #2 "Ooh! Ha-ha-ha! Hey! One, two, three, go!"
+      // 10.50-13.20s: Groove #2 (4 beats for bottom row cards 4..7)
+      const REVEAL_TIMELINE = {
+        callout1At: 2.90,
+        callout1CountAt: [4.15, 4.48, 4.82, 5.10],
+        row1Beats: [5.25, 5.91, 6.56, 7.22],
+        callout2At: 8.10,
+        callout2CountAt: [9.35, 9.68, 10.02, 10.30],
+        row2Beats: [10.50, 11.16, 11.81, 12.47],
+        summaryAt: 13.50,
+        roundEndAt: 16.20
+      };
 
       const state = {
         level: 'lv2',
-        baseBpm: 105,
-        currentBpm: 105,
-        totalRounds: 3,
+        selectSeconds: 30,
+        totalRounds: 1,
         trapOne: false,
-        revealAfterRound: true,
-        speedUpPerRound: false,
+        bgmDuringSelect: true,
+        voiceGender: 'female', // 'female' | 'male' | 'alternate'
         customRaw: '2, 9, 13, 21, 51, 57, 79, 91',
         schoolWatermark: DEFAULT_SCHOOL_NAME,
-        voiceMode: 'sfx', // 'sfx' | 'zh-HK' | 'en-US'
         reelsDeco: true,
         projectionMode: false,
 
         roundsData: [],
+        roundHistory: [], // [{ deck, selections, results, score }]
         currentRoundIdx: 0,
-        phase: 'idle', // 'idle' | 'intro' | 'play' | 'reveal' | 'finished'
-        visibleCardsCount: 8,
+        phase: 'idle', // 'idle' | 'select' | 'reveal_intro' | 'reveal_beat' | 'round_summary' | 'finished'
+        timeLeft: 30,
+        userSelections: Array(8).fill(null), // null | 'prime' | 'composite' | 'neither'
+        revealedResults: Array(8).fill(null), // null | { correct, expected, chosen, voiceUsed }
         activeCardIdx: -1,
         bigCountdown: '',
-        phaseMessage: '口令：「質！」／「合！」（預備按下方開始）',
+        phaseMessage: '30 秒內點選每張卡「質數」或「合成數」，再踩拍開牌！',
         lastBeatTimestamp: 0,
+        roundScore: 0,
 
         // Camera & Audio
         cameraReady: false,
@@ -780,6 +837,7 @@
       const roundBadge = document.getElementById('roundBadge');
       const levelBadge = document.getElementById('levelBadge');
       const bpmBadge = document.getElementById('bpmBadge');
+      const voiceBadge = document.getElementById('voiceBadge');
       const beatLight = document.getElementById('beatLight');
       const phaseText = document.getElementById('phaseText');
       const trapStatusPill = document.getElementById('trapStatusPill');
@@ -808,12 +866,16 @@
       const projShareBtn = document.getElementById('projShareBtn');
       const projShuffleBtn = document.getElementById('projShuffleBtn');
       const projStartBtn = document.getElementById('projStartBtn');
+      const projLockBtn = document.getElementById('projLockBtn');
+      const projLockBtnText = document.getElementById('projLockBtnText');
       const projStopBtn = document.getElementById('projStopBtn');
       const exitProjectionBtn = document.getElementById('exitProjectionBtn');
       const toggleProjectionBtn = document.getElementById('toggleProjectionBtn');
 
       const idleControls = document.getElementById('idleControls');
       const activeControls = document.getElementById('activeControls');
+      const lockAnswersBtn = document.getElementById('lockAnswersBtn');
+      const lockAnswersBtnText = document.getElementById('lockAnswersBtnText');
       const startRecordBtn = document.getElementById('startRecordBtn');
       const startPracticeBtn = document.getElementById('startPracticeBtn');
       const stopChallengeBtn = document.getElementById('stopChallengeBtn');
@@ -829,16 +891,14 @@
       const closeSettingsBtn = document.getElementById('closeSettingsBtn');
       const saveSettingsBtn = document.getElementById('saveSettingsBtn');
       const openShareFromSettingsBtn = document.getElementById('openShareFromSettingsBtn');
-      const bpmSlider = document.getElementById('bpmSlider');
-      const bpmValueLabel = document.getElementById('bpmValueLabel');
+      const timeLimitValueLabel = document.getElementById('timeLimitValueLabel');
       const roundsSettingRow = document.getElementById('roundsSettingRow');
       const roundsValueLabel = document.getElementById('roundsValueLabel');
       const customNumbersBox = document.getElementById('customNumbersBox');
       const customNumbersInput = document.getElementById('customNumbersInput');
       const customNumbersHint = document.getElementById('customNumbersHint');
+      const bgmSelectToggle = document.getElementById('bgmSelectToggle');
       const trapOneToggle = document.getElementById('trapOneToggle');
-      const revealToggle = document.getElementById('revealToggle');
-      const speedUpToggle = document.getElementById('speedUpToggle');
       const reelsDecoToggle = document.getElementById('reelsDecoToggle');
       const schoolWatermarkInput = document.getElementById('schoolWatermarkInput');
 
@@ -854,6 +914,8 @@
       // Result modal
       const resultModal = document.getElementById('resultModal');
       const resultTitle = document.getElementById('resultTitle');
+      const scoreMainText = document.getElementById('scoreMainText');
+      const scoreSubText = document.getElementById('scoreSubText');
       const closeResultBtn = document.getElementById('closeResultBtn');
       const playAgainBtn = document.getElementById('playAgainBtn');
       const videoReviewContainer = document.getElementById('videoReviewContainer');
@@ -869,29 +931,35 @@
       const compositeCtx = compositeCanvas.getContext('2d');
 
       // ===================== PREFERENCES & URL PARAMS =====================
+      function getVoiceLabel(g) {
+        if (g === 'male') return '男聲';
+        if (g === 'alternate') return '男女交替';
+        return '女聲';
+      }
+
       function loadLocalPrefs() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return;
           const saved = JSON.parse(raw);
           if (typeof saved.schoolWatermark === 'string') state.schoolWatermark = saved.schoolWatermark;
-          if (['sfx', 'zh-HK', 'en-US'].includes(saved.voiceMode)) state.voiceMode = saved.voiceMode;
+          if (['female', 'male', 'alternate'].includes(saved.voiceGender)) state.voiceGender = saved.voiceGender;
           if (typeof saved.reelsDeco === 'boolean') state.reelsDeco = saved.reelsDeco;
-        } catch (_) {
-          // Ignore storage access errors in private browsing
-        }
+          if (typeof saved.bgmDuringSelect === 'boolean') state.bgmDuringSelect = saved.bgmDuringSelect;
+          if ([15, 20, 30, 45, 60].includes(saved.selectSeconds)) state.selectSeconds = saved.selectSeconds;
+        } catch (_) {}
       }
 
       function saveLocalPrefs() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
             schoolWatermark: state.schoolWatermark,
-            voiceMode: state.voiceMode,
-            reelsDeco: state.reelsDeco
+            voiceGender: state.voiceGender,
+            reelsDeco: state.reelsDeco,
+            bgmDuringSelect: state.bgmDuringSelect,
+            selectSeconds: state.selectSeconds
           }));
-        } catch (_) {
-          // Ignore storage errors
-        }
+        } catch (_) {}
       }
 
       function applyUrlParams() {
@@ -902,7 +970,6 @@
         const lvl = params.get('level');
         if (lvl && LEVEL_CONFIG[lvl]) {
           state.level = lvl;
-          state.baseBpm = LEVEL_CONFIG[lvl].defaultBpm;
           applied = true;
         }
 
@@ -916,12 +983,12 @@
           }
         }
 
-        const bpm = parseInt(params.get('bpm'), 10);
-        if (!Number.isNaN(bpm) && bpm >= 80 && bpm <= 140) {
-          state.baseBpm = Math.round(bpm / 5) * 5;
+        const sec = parseInt(params.get('sec'), 10);
+        if ([15, 20, 30, 45, 60].includes(sec)) {
+          state.selectSeconds = sec;
+          state.timeLeft = sec;
           applied = true;
         }
-        state.currentBpm = state.baseBpm;
 
         const rounds = parseInt(params.get('rounds'), 10);
         if (!Number.isNaN(rounds) && rounds >= 1 && rounds <= 5) {
@@ -935,27 +1002,15 @@
           applied = true;
         }
 
-        const reveal = params.get('reveal');
-        if (reveal !== null) {
-          state.revealAfterRound = reveal !== '0' && reveal !== 'false';
-          applied = true;
-        }
-
-        const speedup = params.get('speedup');
-        if (speedup !== null) {
-          state.speedUpPerRound = speedup === '1' || speedup === 'true';
+        const voice = params.get('voice');
+        if (['female', 'male', 'alternate'].includes(voice)) {
+          state.voiceGender = voice;
           applied = true;
         }
 
         const school = params.get('school');
         if (school !== null) {
           state.schoolWatermark = school.trim().slice(0, 28);
-          applied = true;
-        }
-
-        const voice = params.get('voice');
-        if (['sfx', 'zh-HK', 'en-US'].includes(voice)) {
-          state.voiceMode = voice;
           applied = true;
         }
 
@@ -974,7 +1029,8 @@
           : window.location.href.split('?')[0];
         const params = new URLSearchParams();
         params.set('level', cfg.level);
-        params.set('bpm', String(cfg.baseBpm));
+        params.set('sec', String(cfg.selectSeconds));
+        params.set('voice', cfg.voiceGender);
         if (cfg.level === 'custom') {
           const parsed = parseCustomNumbers(cfg.customRaw);
           if (parsed.length > 0) params.set('nums', parsed.join(','));
@@ -982,13 +1038,8 @@
           params.set('rounds', String(cfg.totalRounds));
         }
         if (cfg.trapOne) params.set('trap1', '1');
-        if (!cfg.revealAfterRound) params.set('reveal', '0');
-        if (cfg.speedUpPerRound) params.set('speedup', '1');
         if (cfg.schoolWatermark && cfg.schoolWatermark.trim()) {
           params.set('school', cfg.schoolWatermark.trim());
-        }
-        if (cfg.voiceMode && cfg.voiceMode !== 'sfx') {
-          params.set('voice', cfg.voiceMode);
         }
         return `${base}?${params.toString()}`;
       }
@@ -1016,7 +1067,6 @@
           const count = qr.getModuleCount();
           const quiet = 12;
           const cellSize = (size - quiet * 2) / count;
-
           ctx.fillStyle = '#0f172a';
           for (let r = 0; r < count; r++) {
             for (let c = 0; c < count; c++) {
@@ -1044,7 +1094,7 @@
         renderQrToCanvas(url);
 
         const lvlName = (LEVEL_CONFIG[cfg.level] || LEVEL_CONFIG.lv2).name;
-        const parts = [`${lvlName}`, `${cfg.baseBpm} BPM`];
+        const parts = [`${lvlName}`, `限時 ${cfg.selectSeconds}s`, getVoiceLabel(cfg.voiceGender)];
         if (cfg.level === 'custom') {
           const parsed = parseCustomNumbers(cfg.customRaw);
           parts.push(`自訂 ${parsed.length} 題`);
@@ -1052,9 +1102,6 @@
           parts.push(`${cfg.totalRounds} 回合`);
         }
         if (cfg.trapOne) parts.push('含 1 號陷阱');
-        if (cfg.schoolWatermark && cfg.schoolWatermark.trim()) {
-          parts.push(`水印：${cfg.schoolWatermark.trim()}`);
-        }
         shareSummaryText.textContent = parts.join(' ・ ');
         shareModal.classList.remove('hidden');
       }
@@ -1076,12 +1123,11 @@
       async function initCamera() {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           cameraFallbackTitle.textContent = '此瀏覽器暫不支援鏡頭存取';
-          cameraFallbackDesc.textContent = '請使用 Safari、Chrome 或直接下載到平板開啟，現時仍可按「純練習」體驗節拍挑戰。';
+          cameraFallbackDesc.textContent = '請使用 Safari、Chrome 或直接於平板開啟，現時仍可按「純練習」體驗挑戰。';
           showToast('此環境未能存取鏡頭，可使用純練習模式');
           return false;
         }
         try {
-          // Disconnect stale mic nodes before replacing stream (fixes dead mic on camera switch)
           disconnectMicFromAudioGraph();
           if (state.mediaStream) {
             state.mediaStream.getTracks().forEach(t => t.stop());
@@ -1129,20 +1175,64 @@
         }
       }
 
-      // ===================== WEB AUDIO SYNTH & MIXER =====================
+      // ===================== WEB AUDIO ENGINE (MP3 BGM + REAL VOICES + SFX) =====================
+      const AUDIO_URLS = {
+        bgm: './audio/bgm.mp3',
+        female_prime: './audio/voice-female-prime.mp3',
+        female_composite: './audio/voice-female-composite.mp3',
+        male_prime: './audio/voice-male-prime.mp3',
+        male_composite: './audio/voice-male-composite.mp3'
+      };
+
+      const rawAudioArrayBuffers = {};
+      const decodedAudioBuffers = {};
+      let audioPreloadPromise = null;
+
       let audioCtx = null;
       let speakerGain = null;
       let recordDest = null;
       let micSourceNode = null;
       let micGainNode = null;
+      let activeBgmSource = null;
+      let activeBgmGain = null;
+
+      function prefetchAudioFiles() {
+        if (audioPreloadPromise) return audioPreloadPromise;
+        audioPreloadPromise = Promise.all(
+          Object.entries(AUDIO_URLS).map(async ([key, url]) => {
+            try {
+              const res = await fetch(url);
+              if (res.ok) {
+                rawAudioArrayBuffers[key] = await res.arrayBuffer();
+              }
+            } catch (_) {
+              // Ignore fetch failure; fallback synth will cover
+            }
+          })
+        );
+        return audioPreloadPromise;
+      }
+
+      async function ensureAudioBuffersDecoded() {
+        if (!audioCtx) return;
+        await prefetchAudioFiles();
+        await Promise.all(
+          Object.keys(AUDIO_URLS).map(async (key) => {
+            if (decodedAudioBuffers[key] || !rawAudioArrayBuffers[key]) return;
+            try {
+              // Slice copy because decodeAudioData detaches the ArrayBuffer
+              const copy = rawAudioArrayBuffers[key].slice(0);
+              decodedAudioBuffers[key] = await audioCtx.decodeAudioData(copy);
+            } catch (_) {}
+          })
+        );
+      }
 
       function disconnectMicFromAudioGraph() {
         try {
           if (micSourceNode) micSourceNode.disconnect();
           if (micGainNode) micGainNode.disconnect();
-        } catch (_) {
-          // Ignore disconnect errors
-        }
+        } catch (_) {}
         micSourceNode = null;
         micGainNode = null;
       }
@@ -1150,7 +1240,6 @@
       function connectMicToAudioGraph() {
         if (!audioCtx || !recordDest) return;
         disconnectMicFromAudioGraph();
-        // Connect mic to recording mix only (never to speakerGain to avoid feedback!)
         if (state.mediaStream && state.mediaStream.getAudioTracks().length > 0) {
           try {
             const micOnlyStream = new MediaStream(state.mediaStream.getAudioTracks());
@@ -1159,19 +1248,16 @@
             micGainNode.gain.value = 1.15;
             micSourceNode.connect(micGainNode);
             micGainNode.connect(recordDest);
-          } catch (_) {
-            // Ignore if mic routing fails
-          }
+          } catch (_) {}
         }
       }
 
-      // Must be called synchronously inside a user gesture before any await for iPadOS Safari!
       function ensureAudioGraph() {
         if (!audioCtx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           audioCtx = new AudioCtx();
           speakerGain = audioCtx.createGain();
-          speakerGain.gain.value = state.isMuted ? 0 : 0.42;
+          speakerGain.gain.value = state.isMuted ? 0 : 0.85;
           speakerGain.connect(audioCtx.destination);
           recordDest = audioCtx.createMediaStreamDestination();
         }
@@ -1183,37 +1269,58 @@
         }
       }
 
-      // ===================== VOICE COUNTDOWN (TTS) =====================
-      function prewarmSpeech() {
-        if (state.voiceMode === 'sfx' || !('speechSynthesis' in window)) return;
-        try {
-          window.speechSynthesis.cancel();
-          const warmup = new SpeechSynthesisUtterance('');
-          warmup.volume = 0;
-          window.speechSynthesis.speak(warmup);
-        } catch (_) {
-          // Ignore if TTS unavailable
+      function stopBgm() {
+        if (activeBgmSource) {
+          try { activeBgmSource.stop(); } catch (_) {}
+          try { activeBgmSource.disconnect(); } catch (_) {}
+          activeBgmSource = null;
+        }
+        if (activeBgmGain) {
+          try { activeBgmGain.disconnect(); } catch (_) {}
+          activeBgmGain = null;
         }
       }
 
-      function speakCountdown(stepIndex) {
-        if (state.voiceMode === 'sfx' || state.isMuted || !('speechSynthesis' in window)) return;
-        const phrases = state.voiceMode === 'zh-HK'
-          ? ['三', '二', '一', '開始']
-          : ['Three', 'Two', 'One', 'Go'];
-        const text = phrases[stepIndex];
-        if (!text) return;
-        try {
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(text);
-          utter.lang = state.voiceMode;
-          utter.rate = state.voiceMode === 'zh-HK' ? 1.18 : 1.15;
-          utter.pitch = stepIndex === 3 ? 1.15 : 1.0;
-          utter.volume = 0.9;
-          window.speechSynthesis.speak(utter);
-        } catch (_) {
-          // Fallback silently to Web Audio clave
+      function startBgm(volume = 0.55, loop = false, offsetSec = 0) {
+        stopBgm();
+        if (!audioCtx || !decodedAudioBuffers.bgm) return null;
+        const src = audioCtx.createBufferSource();
+        src.buffer = decodedAudioBuffers.bgm;
+        src.loop = loop;
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+        src.connect(gain);
+        gain.connect(speakerGain);
+        if (recordDest) gain.connect(recordDest);
+        const startTime = audioCtx.currentTime + 0.03;
+        src.start(startTime, offsetSec);
+        activeBgmSource = src;
+        activeBgmGain = gain;
+        return startTime;
+      }
+
+      function playVoiceClip(answerType, cardIdx, startTime) {
+        if (!audioCtx) return;
+        // Pick male or female voice
+        let gender = state.voiceGender;
+        if (gender === 'alternate') {
+          gender = (cardIdx % 2 === 0) ? 'female' : 'male';
         }
+        const typeKey = answerType === 'prime' ? 'prime' : (answerType === 'composite' ? 'composite' : null);
+        if (!typeKey) return;
+
+        const bufKey = `${gender}_${typeKey}`;
+        const buf = decodedAudioBuffers[bufKey];
+        if (!buf) return;
+
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(1.25, startTime);
+        src.connect(gain);
+        gain.connect(speakerGain);
+        if (recordDest) gain.connect(recordDest);
+        src.start(startTime);
       }
 
       function routeOscToOutputs(node, gainValue, time, duration) {
@@ -1226,117 +1333,224 @@
         return g;
       }
 
-      function playKick(time) {
+      function playSelectClick() {
+        if (!audioCtx) return;
+        const t = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(145, time);
-        osc.frequency.exponentialRampToValueAtTime(42, time + 0.12);
-        routeOscToOutputs(osc, 0.75, time, 0.16);
-        osc.start(time);
-        osc.stop(time + 0.17);
+        osc.frequency.setValueAtTime(620, t);
+        osc.frequency.exponentialRampToValueAtTime(880, t + 0.05);
+        routeOscToOutputs(osc, 0.2, t, 0.06);
+        osc.start(t);
+        osc.stop(t + 0.07);
       }
 
-      function playClave(time, freq = 880, vol = 0.35) {
+      function playCountdownTick(isUrgent) {
+        if (!audioCtx) return;
+        const t = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, time);
-        routeOscToOutputs(osc, vol, time, 0.08);
-        osc.start(time);
-        osc.stop(time + 0.09);
+        osc.frequency.setValueAtTime(isUrgent ? 1046 : 740, t);
+        routeOscToOutputs(osc, isUrgent ? 0.35 : 0.16, t, 0.07);
+        osc.start(t);
+        osc.stop(t + 0.08);
       }
 
-      function playHiHat(time) {
-        const bufferSize = Math.floor(audioCtx.sampleRate * 0.05);
-        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.3));
-        }
-        const noise = audioCtx.createBufferSource();
-        noise.buffer = buffer;
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = 'highpass';
-        filter.frequency.value = 6500;
-        noise.connect(filter);
-        routeOscToOutputs(filter, 0.22, time, 0.05);
-        noise.start(time);
-      }
-
-      function playRevealChime(time) {
-        [523.25, 659.25, 783.99].forEach((freq, idx) => {
+      function playCorrectDing(time) {
+        if (!audioCtx) return;
+        const t = time || audioCtx.currentTime;
+        [880, 1174.66].forEach((freq, idx) => {
           const osc = audioCtx.createOscillator();
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, time + idx * 0.06);
-          routeOscToOutputs(osc, 0.25, time + idx * 0.06, 0.28);
-          osc.start(time + idx * 0.06);
-          osc.stop(time + idx * 0.06 + 0.3);
+          osc.frequency.setValueAtTime(freq, t + idx * 0.06);
+          routeOscToOutputs(osc, 0.28, t + idx * 0.06, 0.22);
+          osc.start(t + idx * 0.06);
+          osc.stop(t + idx * 0.06 + 0.24);
+        });
+      }
+
+      function playWrongBuzzer(time) {
+        if (!audioCtx) return;
+        const t = time || audioCtx.currentTime;
+        // Classic unmistakable game-show double buzz (low sawtooth + dissonant tritone)
+        [155, 110].forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, t + idx * 0.11);
+          osc.frequency.linearRampToValueAtTime(freq * 0.88, t + idx * 0.11 + 0.14);
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 950;
+          osc.connect(filter);
+          routeOscToOutputs(filter, 0.42, t + idx * 0.11, 0.16);
+          osc.start(t + idx * 0.11);
+          osc.stop(t + idx * 0.11 + 0.17);
+        });
+      }
+
+      function playRoundFanfare(time, perfect) {
+        if (!audioCtx) return;
+        const t = time || audioCtx.currentTime;
+        const notes = perfect ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t + idx * 0.08);
+          routeOscToOutputs(osc, 0.3, t + idx * 0.08, 0.35);
+          osc.start(t + idx * 0.08);
+          osc.stop(t + idx * 0.08 + 0.38);
         });
       }
 
       // ===================== RENDER DOM CARDS & HUD =====================
+      function handleCardChoice(cardIdx, choice) {
+        if (state.phase !== 'select') return;
+        ensureAudioGraph();
+        state.userSelections[cardIdx] = choice;
+        playSelectClick();
+        renderCards();
+        updateHUD();
+      }
+
       function renderCards() {
         const currentDeck = state.roundsData[state.currentRoundIdx] || [];
         cardGrid.innerHTML = '';
 
         for (let i = 0; i < 8; i++) {
           const num = currentDeck[i];
-          const isVisible = i < state.visibleCardsCount;
-          const isActive = state.phase === 'play' && state.activeCardIdx === i;
-          const isRevealed = state.phase === 'reveal';
-          const cls = num !== undefined ? classifyNumber(num) : '';
+          const chosen = state.userSelections[i];
+          const result = state.revealedResults[i];
+          const isSelecting = state.phase === 'select';
+          const isActiveBeat = state.phase === 'reveal_beat' && state.activeCardIdx === i;
 
           const card = document.createElement('div');
-          let baseClasses = 'card-cell relative rounded-xl border-[3px] flex flex-col items-center justify-center shadow-sm overflow-hidden ';
+          let baseClasses = 'card-cell relative rounded-xl border-[3px] flex flex-col items-center justify-between p-1 shadow-sm overflow-hidden ';
 
-          if (!isVisible) {
-            baseClasses += 'bg-white/60 border-amber-300/70 opacity-70';
-          } else if (isRevealed) {
-            if (cls === 'prime') {
-              baseClasses += 'bg-sky-500 border-sky-700 text-white';
-            } else if (cls === 'composite') {
-              baseClasses += 'bg-orange-500 border-orange-700 text-white';
+          if (result) {
+            if (result.correct) {
+              baseClasses += 'bg-emerald-500 border-emerald-700 text-white ';
+              if (isActiveBeat) baseClasses += 'card-correct-pop card-active ';
             } else {
-              baseClasses += 'bg-slate-600 border-slate-800 text-white';
+              baseClasses += 'bg-rose-600 border-rose-800 text-white ';
+              if (isActiveBeat) baseClasses += 'card-wrong-shake ';
             }
+          } else if (chosen === 'prime') {
+            baseClasses += 'bg-sky-50 border-sky-500 text-slate-900 ';
+          } else if (chosen === 'composite') {
+            baseClasses += 'bg-orange-50 border-orange-500 text-slate-900 ';
+          } else if (chosen === 'neither') {
+            baseClasses += 'bg-slate-200 border-slate-500 text-slate-900 ';
           } else {
-            baseClasses += 'bg-white border-amber-400 text-slate-900';
-            if (state.phase === 'intro' && i === state.visibleCardsCount - 1) {
-              baseClasses += ' card-pop';
-            }
-          }
-
-          if (isActive) {
-            baseClasses += ' card-active';
+            baseClasses += 'bg-white border-amber-400 text-slate-900 ';
           }
 
           card.className = baseClasses;
 
-          if (isVisible && num !== undefined) {
-            const numEl = document.createElement('div');
-            numEl.className = 'card-num-text text-2xl sm:text-3xl font-black leading-none tracking-tight';
-            numEl.textContent = String(num);
-            card.appendChild(numEl);
+          // Number display
+          const numWrap = document.createElement('div');
+          numWrap.className = 'flex-1 flex items-center justify-center w-full relative';
+          const numEl = document.createElement('div');
+          numEl.className = 'card-num-text text-xl sm:text-2xl font-black leading-none tracking-tight';
+          numEl.textContent = num !== undefined ? String(num) : '';
+          numWrap.appendChild(numEl);
 
-            if (isRevealed) {
-              const tag = document.createElement('div');
-              tag.className = 'card-tag-text text-[10px] font-extrabold mt-0.5 px-1.5 py-0.2 rounded bg-black/20';
-              tag.textContent = getClassLabel(cls);
-              card.appendChild(tag);
+          // Big overlay badge when revealed (Green Check or Big Red Cross X)
+          if (result) {
+            const mark = document.createElement('div');
+            if (result.correct) {
+              mark.className = 'absolute top-0 right-0.5 text-sm sm:text-base font-black text-yellow-200 drop-shadow';
+              mark.textContent = '✓';
+            } else {
+              mark.className = 'pointer-events-none absolute inset-0 flex items-center justify-center text-4xl sm:text-5xl font-black text-white/90 drop-shadow-[0_3px_8px_rgba(0,0,0,0.65)]';
+              mark.textContent = '✕';
             }
+            numWrap.appendChild(mark);
           }
+          card.appendChild(numWrap);
+
+          // Bottom area: interactive buttons during select, or status pill during idle/reveal
+          if (isSelecting) {
+            const btnRow = document.createElement('div');
+            btnRow.className = `w-full grid ${state.trapOne ? 'grid-cols-3' : 'grid-cols-2'} gap-0.5 shrink-0`;
+
+            const choices = state.trapOne
+              ? [
+                  { key: 'prime', label: '質', activeCls: 'bg-sky-600 text-white border-sky-700 shadow', idleCls: 'bg-sky-100 text-sky-900 border-sky-300 hover:bg-sky-200' },
+                  { key: 'composite', label: '合', activeCls: 'bg-orange-500 text-white border-orange-700 shadow', idleCls: 'bg-orange-100 text-orange-900 border-orange-300 hover:bg-orange-200' },
+                  { key: 'neither', label: '唔係', activeCls: 'bg-slate-700 text-white border-slate-900 shadow', idleCls: 'bg-slate-200 text-slate-800 border-slate-300 hover:bg-slate-300' }
+                ]
+              : [
+                  { key: 'prime', label: '質數', activeCls: 'bg-sky-600 text-white border-sky-700 shadow', idleCls: 'bg-sky-100 text-sky-900 border-sky-300 hover:bg-sky-200' },
+                  { key: 'composite', label: '合成', activeCls: 'bg-orange-500 text-white border-orange-700 shadow', idleCls: 'bg-orange-100 text-orange-900 border-orange-300 hover:bg-orange-200' }
+                ];
+
+            choices.forEach(opt => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              const isSelected = chosen === opt.key;
+              btn.className = `py-1 px-0.5 rounded-md border text-[10px] sm:text-[11px] font-black leading-none transition active:scale-90 ${isSelected ? opt.activeCls : opt.idleCls}`;
+              btn.textContent = opt.label;
+              btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                handleCardChoice(i, opt.key);
+              });
+              btnRow.appendChild(btn);
+            });
+            card.appendChild(btnRow);
+          } else if (result) {
+            const tag = document.createElement('div');
+            tag.className = 'card-tag-text w-full text-center text-[9px] sm:text-[10px] font-extrabold py-0.5 rounded bg-black/25 truncate shrink-0';
+            tag.textContent = result.correct
+              ? `✓ ${getClassLabel(result.expected)}`
+              : `正解：${getClassLabel(result.expected)}`;
+            card.appendChild(tag);
+          } else if (chosen) {
+            const tag = document.createElement('div');
+            const bgCls = chosen === 'prime' ? 'bg-sky-600' : (chosen === 'composite' ? 'bg-orange-500' : 'bg-slate-600');
+            tag.className = `card-tag-text w-full text-center text-[10px] font-extrabold py-0.5 rounded text-white ${bgCls} shrink-0`;
+            tag.textContent = getClassLabel(chosen);
+            card.appendChild(tag);
+          } else {
+            const placeholder = document.createElement('div');
+            placeholder.className = 'w-full text-center text-[9px] font-bold py-0.5 rounded bg-amber-100/80 text-amber-800 shrink-0';
+            placeholder.textContent = state.phase === 'idle' ? '質數 / 合成' : '未選擇';
+            card.appendChild(placeholder);
+          }
+
           cardGrid.appendChild(card);
         }
+      }
+
+      function countAnswered() {
+        return state.userSelections.filter(v => v !== null).length;
       }
 
       function updateHUD() {
         const total = state.roundsData.length || state.totalRounds;
         roundBadge.textContent = `回合 ${Math.min(state.currentRoundIdx + 1, total)} / ${total}`;
         levelBadge.textContent = (LEVEL_CONFIG[state.level] || LEVEL_CONFIG.lv2).name;
-        bpmBadge.textContent = `${state.currentBpm} BPM`;
+        voiceBadge.textContent = getVoiceLabel(state.voiceGender);
         phaseText.textContent = state.phaseMessage;
 
+        // Timer badge
+        if (state.phase === 'select') {
+          bpmBadge.textContent = `⏱ ${state.timeLeft}s`;
+          if (state.timeLeft <= 5) {
+            bpmBadge.classList.add('timer-urgent');
+          } else {
+            bpmBadge.classList.remove('timer-urgent');
+          }
+        } else if (state.phase === 'reveal_beat' || state.phase === 'round_summary') {
+          bpmBadge.classList.remove('timer-urgent');
+          bpmBadge.textContent = `得分 ${state.roundScore}/8`;
+        } else {
+          bpmBadge.classList.remove('timer-urgent');
+          bpmBadge.textContent = `⏱ ${state.selectSeconds}s`;
+        }
+
         const lvlDesc = (LEVEL_CONFIG[state.level] || LEVEL_CONFIG.lv2).desc;
-        trapStatusPill.textContent = `模式：${lvlDesc}（${state.trapOne ? '含 1 號陷阱' : '不含 1'}）`;
+        trapStatusPill.textContent = `模式：${lvlDesc}・${getVoiceLabel(state.voiceGender)}開牌`;
 
         // Live school / class watermark badge
         const wm = (state.schoolWatermark || '').trim();
@@ -1367,14 +1581,25 @@
           projCountdownOverlay.classList.add('hidden');
         }
 
-        if (state.phase === 'reveal') {
+        if (state.phase === 'reveal_beat' || state.phase === 'round_summary') {
           revealLegend.classList.remove('hidden');
         } else {
           revealLegend.classList.add('hidden');
         }
 
-        // Sync projection mode start/stop buttons
-        const isRunning = state.phase === 'intro' || state.phase === 'play' || state.phase === 'reveal';
+        // Active selection lock button
+        const answered = countAnswered();
+        if (state.phase === 'select') {
+          lockAnswersBtn.classList.remove('hidden');
+          lockAnswersBtnText.textContent = answered === 8 ? '已選 8/8・立即開牌！' : `立即開牌 (${answered}/8)`;
+          projLockBtn.classList.remove('hidden');
+          projLockBtnText.textContent = answered === 8 ? '已選 8/8・立即開牌！' : `鎖定開牌 (${answered}/8)`;
+        } else {
+          lockAnswersBtn.classList.add('hidden');
+          projLockBtn.classList.add('hidden');
+        }
+
+        const isRunning = state.phase !== 'idle' && state.phase !== 'finished';
         if (isRunning) {
           projStartBtn.classList.add('hidden');
           projStopBtn.classList.remove('hidden');
@@ -1416,7 +1641,7 @@
       function paintCompositeFrame() {
         const W = 720;
         const H = 1280;
-        const TOP_H = 500;
+        const TOP_H = 580;
         const BOT_Y = TOP_H;
         const BOT_H = H - TOP_H;
         const now = performance.now();
@@ -1429,7 +1654,6 @@
         compositeCtx.fillStyle = topGrad;
         compositeCtx.fillRect(0, 0, W, TOP_H);
 
-        // Optional Reels-style subtle side decorations in top zone
         if (state.reelsDeco) {
           compositeCtx.save();
           compositeCtx.globalAlpha = 0.22 + beatBounce * 0.16;
@@ -1437,62 +1661,54 @@
           compositeCtx.font = `900 ${Math.round(30 + beatBounce * 5)}px "Inter", sans-serif`;
           compositeCtx.textAlign = 'center';
           compositeCtx.textBaseline = 'middle';
-          compositeCtx.fillText('♪', 28, 96);
-          compositeCtx.fillText('♫', W - 28, 96);
-          compositeCtx.fillStyle = '#f59e0b';
-          compositeCtx.font = '800 18px "Inter", sans-serif';
-          compositeCtx.fillText('✦', 48, 76);
-          compositeCtx.fillText('✦', W - 48, 76);
+          compositeCtx.fillText('♪', 26, 98);
+          compositeCtx.fillText('♫', W - 26, 98);
           compositeCtx.restore();
         }
 
         // Top header bar pills
-        compositeCtx.save();
-        if (state.reelsDeco) {
-          compositeCtx.shadowColor = 'rgba(120, 53, 15, 0.22)';
-          compositeCtx.shadowBlur = 10;
-          compositeCtx.shadowOffsetY = 3;
-        }
         compositeCtx.fillStyle = '#f59e0b';
-        drawRoundedRect(compositeCtx, 24, 22, 162, 40, 20);
+        drawRoundedRect(compositeCtx, 24, 20, 152, 42, 21);
         compositeCtx.fill();
-        compositeCtx.restore();
-
         compositeCtx.fillStyle = '#ffffff';
         compositeCtx.font = '800 22px "Noto Sans TC", "Inter", sans-serif';
         compositeCtx.textAlign = 'center';
         compositeCtx.textBaseline = 'middle';
-        compositeCtx.fillText('質合 Beat', 105, 43);
+        compositeCtx.fillText('質合 Beat', 100, 42);
 
-        // Round & BPM pill
         compositeCtx.fillStyle = 'rgba(255,255,255,0.92)';
-        drawRoundedRect(compositeCtx, 198, 22, 175, 40, 20);
+        drawRoundedRect(compositeCtx, 188, 20, 162, 42, 21);
         compositeCtx.fill();
         compositeCtx.fillStyle = '#78350f';
         compositeCtx.font = '700 21px "Noto Sans TC", "Inter", sans-serif';
-        compositeCtx.fillText(`回合 ${state.currentRoundIdx + 1}/${state.roundsData.length}`, 285, 43);
+        compositeCtx.fillText(`回合 ${state.currentRoundIdx + 1}/${state.roundsData.length}`, 269, 42);
 
-        compositeCtx.fillStyle = '#0f172a';
-        drawRoundedRect(compositeCtx, W - 180, 22, 156, 40, 20);
+        // Timer or Score pill on top-right
+        const isUrgent = state.phase === 'select' && state.timeLeft <= 5;
+        compositeCtx.fillStyle = isUrgent ? '#dc2626' : '#0f172a';
+        drawRoundedRect(compositeCtx, W - 186, 20, 162, 42, 21);
         compositeCtx.fill();
-        compositeCtx.fillStyle = '#fde68a';
-        compositeCtx.font = '800 21px "Inter", sans-serif';
-        compositeCtx.fillText(`${state.currentBpm} BPM`, W - 102, 43);
+        compositeCtx.fillStyle = isUrgent ? '#ffffff' : '#fde68a';
+        compositeCtx.font = '800 22px "Inter", "Noto Sans TC", sans-serif';
+        const rightBadgeText = state.phase === 'select'
+          ? `⏱ ${state.timeLeft}s`
+          : (state.phase === 'reveal_beat' || state.phase === 'round_summary' ? `得分 ${state.roundScore}/8` : getVoiceLabel(state.voiceGender));
+        compositeCtx.fillText(rightBadgeText, W - 105, 42);
 
         // Phase banner
         compositeCtx.fillStyle = 'rgba(120, 53, 15, 0.92)';
-        drawRoundedRect(compositeCtx, 60, 76, W - 120, 42, 21);
+        drawRoundedRect(compositeCtx, 48, 74, W - 96, 44, 22);
         compositeCtx.fill();
         compositeCtx.fillStyle = '#fffbeb';
-        compositeCtx.font = '700 21px "Noto Sans TC", "Inter", sans-serif';
-        compositeCtx.fillText(state.phaseMessage, W / 2, 98);
+        compositeCtx.font = '700 20px "Noto Sans TC", "Inter", sans-serif';
+        compositeCtx.fillText(state.phaseMessage, W / 2, 97, W - 124);
 
         // 2x4 Number Cards
-        const gridX = 28;
-        const gridY = 136;
-        const gap = 16;
+        const gridX = 24;
+        const gridY = 134;
+        const gap = 14;
         const cardW = (W - gridX * 2 - gap * 3) / 4;
-        const cardH = 162;
+        const cardH = 204;
         const deck = state.roundsData[state.currentRoundIdx] || [];
 
         for (let i = 0; i < 8; i++) {
@@ -1503,13 +1719,12 @@
           let cw = cardW;
           let ch = cardH;
 
-          const isVisible = i < state.visibleCardsCount;
-          const isActive = state.phase === 'play' && state.activeCardIdx === i;
-          const isRevealed = state.phase === 'reveal';
           const num = deck[i];
-          const cls = num !== undefined ? classifyNumber(num) : '';
+          const chosen = state.userSelections[i];
+          const result = state.revealedResults[i];
+          const isActiveBeat = state.phase === 'reveal_beat' && state.activeCardIdx === i;
 
-          if (isActive) {
+          if (isActiveBeat) {
             cx -= 5;
             cy -= 5;
             cw += 10;
@@ -1517,57 +1732,89 @@
           }
 
           compositeCtx.save();
-          if (state.reelsDeco && isVisible) {
-            if (isActive) {
-              compositeCtx.shadowColor = 'rgba(22, 163, 74, 0.55)';
-              compositeCtx.shadowBlur = 22;
-              compositeCtx.shadowOffsetY = 6;
-            } else {
-              compositeCtx.shadowColor = 'rgba(120, 53, 15, 0.18)';
-              compositeCtx.shadowBlur = 12;
-              compositeCtx.shadowOffsetY = 5;
-            }
+          if (state.reelsDeco) {
+            compositeCtx.shadowColor = isActiveBeat
+              ? (result && !result.correct ? 'rgba(220, 38, 38, 0.55)' : 'rgba(22, 163, 74, 0.55)')
+              : 'rgba(120, 53, 15, 0.18)';
+            compositeCtx.shadowBlur = isActiveBeat ? 22 : 10;
+            compositeCtx.shadowOffsetY = 5;
           }
 
           drawRoundedRect(compositeCtx, cx, cy, cw, ch, 18);
-          if (!isVisible) {
-            compositeCtx.fillStyle = 'rgba(255,255,255,0.6)';
-            compositeCtx.fill();
-            compositeCtx.restore();
-            compositeCtx.lineWidth = 4;
-            compositeCtx.strokeStyle = 'rgba(245,158,11,0.55)';
-            compositeCtx.stroke();
+          if (result) {
+            compositeCtx.fillStyle = result.correct ? '#10b981' : '#e11d48';
+          } else if (chosen === 'prime') {
+            compositeCtx.fillStyle = '#e0f2fe';
+          } else if (chosen === 'composite') {
+            compositeCtx.fillStyle = '#ffedd5';
+          } else if (chosen === 'neither') {
+            compositeCtx.fillStyle = '#e2e8f0';
           } else {
-            if (isRevealed) {
-              compositeCtx.fillStyle = cls === 'prime' ? '#0ea5e9' : (cls === 'composite' ? '#f97316' : '#475569');
+            compositeCtx.fillStyle = '#ffffff';
+          }
+          compositeCtx.fill();
+          compositeCtx.restore();
+
+          compositeCtx.lineWidth = isActiveBeat ? 8 : 5;
+          compositeCtx.strokeStyle = result
+            ? (result.correct ? '#047857' : '#9f1239')
+            : (chosen === 'prime' ? '#0284c7' : (chosen === 'composite' ? '#ea580c' : '#f59e0b'));
+          drawRoundedRect(compositeCtx, cx, cy, cw, ch, 18);
+          compositeCtx.stroke();
+
+          // Number text
+          compositeCtx.fillStyle = result ? '#ffffff' : '#0f172a';
+          compositeCtx.font = '900 62px "Inter", sans-serif';
+          compositeCtx.textAlign = 'center';
+          compositeCtx.textBaseline = 'middle';
+          compositeCtx.fillText(String(num !== undefined ? num : ''), cx + cw / 2, cy + ch / 2 - 18);
+
+          // Revealed overlay: Green Check or Giant Red/White Cross X
+          if (result) {
+            if (result.correct) {
+              compositeCtx.fillStyle = '#fef08a';
+              compositeCtx.font = '900 32px "Inter", sans-serif';
+              compositeCtx.fillText('✓', cx + cw - 24, cy + 28);
             } else {
-              compositeCtx.fillStyle = '#ffffff';
+              // Draw bold X across card
+              compositeCtx.save();
+              compositeCtx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+              compositeCtx.lineWidth = 12;
+              compositeCtx.lineCap = 'round';
+              const padX = 36;
+              const padY = 30;
+              compositeCtx.beginPath();
+              compositeCtx.moveTo(cx + padX, cy + padY);
+              compositeCtx.lineTo(cx + cw - padX, cy + ch - 58);
+              compositeCtx.moveTo(cx + cw - padX, cy + padY);
+              compositeCtx.lineTo(cx + padX, cy + ch - 58);
+              compositeCtx.stroke();
+              compositeCtx.restore();
             }
+
+            compositeCtx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+            drawRoundedRect(compositeCtx, cx + 10, cy + ch - 46, cw - 20, 34, 10);
             compositeCtx.fill();
-            compositeCtx.restore();
-
-            compositeCtx.lineWidth = isActive ? 9 : 5;
-            compositeCtx.strokeStyle = isActive
-              ? '#16a34a'
-              : (isRevealed ? '#ffffff' : '#f59e0b');
-            drawRoundedRect(compositeCtx, cx, cy, cw, ch, 18);
-            compositeCtx.stroke();
-
-            // Number text
-            compositeCtx.fillStyle = isRevealed ? '#ffffff' : '#0f172a';
-            compositeCtx.font = '900 64px "Inter", sans-serif';
-            compositeCtx.textAlign = 'center';
-            compositeCtx.textBaseline = 'middle';
-            compositeCtx.fillText(String(num), cx + cw / 2, isRevealed ? cy + ch / 2 - 16 : cy + ch / 2 + 2);
-
-            if (isRevealed) {
-              compositeCtx.fillStyle = 'rgba(0,0,0,0.22)';
-              drawRoundedRect(compositeCtx, cx + 18, cy + ch - 46, cw - 36, 30, 10);
-              compositeCtx.fill();
-              compositeCtx.fillStyle = '#ffffff';
-              compositeCtx.font = '800 18px "Noto Sans TC", sans-serif';
-              compositeCtx.fillText(getClassLabel(cls), cx + cw / 2, cy + ch - 30);
-            }
+            compositeCtx.fillStyle = '#ffffff';
+            compositeCtx.font = '800 18px "Noto Sans TC", sans-serif';
+            compositeCtx.fillText(
+              result.correct ? `✓ ${getClassLabel(result.expected)}` : `正解：${getClassLabel(result.expected)}`,
+              cx + cw / 2,
+              cy + ch - 28,
+              cw - 24
+            );
+          } else {
+            // Selection pill at bottom of card
+            const pillBg = chosen === 'prime'
+              ? '#0284c7'
+              : (chosen === 'composite' ? '#ea580c' : (chosen === 'neither' ? '#475569' : '#fef3c7'));
+            const pillTxt = chosen ? getClassLabel(chosen) : '質數 / 合成';
+            compositeCtx.fillStyle = pillBg;
+            drawRoundedRect(compositeCtx, cx + 10, cy + ch - 46, cw - 20, 34, 10);
+            compositeCtx.fill();
+            compositeCtx.fillStyle = chosen ? '#ffffff' : '#92400e';
+            compositeCtx.font = '800 18px "Noto Sans TC", sans-serif';
+            compositeCtx.fillText(pillTxt, cx + cw / 2, cy + ch - 28);
           }
         }
 
@@ -1598,7 +1845,6 @@
             compositeCtx.drawImage(cameraVideo, dx, dy, drawW, drawH);
           }
         } else {
-          // Animated studio fallback for camera-less environments
           const bgGrad = compositeCtx.createLinearGradient(0, BOT_Y, 0, H);
           bgGrad.addColorStop(0, '#1e293b');
           bgGrad.addColorStop(1, '#020617');
@@ -1608,32 +1854,31 @@
           const pulse = 1 + Math.sin(now / 220) * 0.08;
           compositeCtx.fillStyle = 'rgba(99, 102, 241, 0.2)';
           compositeCtx.beginPath();
-          compositeCtx.arc(W / 2, BOT_Y + BOT_H / 2 - 40, 120 * pulse, 0, Math.PI * 2);
+          compositeCtx.arc(W / 2, BOT_Y + BOT_H / 2 - 40, 110 * pulse, 0, Math.PI * 2);
           compositeCtx.fill();
 
           compositeCtx.fillStyle = '#e2e8f0';
-          compositeCtx.font = '800 32px "Noto Sans TC", sans-serif';
+          compositeCtx.font = '800 30px "Noto Sans TC", sans-serif';
           compositeCtx.textAlign = 'center';
-          compositeCtx.fillText('質數與合成數 Beat Challenge', W / 2, BOT_Y + BOT_H / 2 - 30);
+          compositeCtx.fillText('質數與合成數 Beat Challenge', W / 2, BOT_Y + BOT_H / 2 - 20);
           compositeCtx.fillStyle = '#94a3b8';
-          compositeCtx.font = '600 22px "Noto Sans TC", sans-serif';
-          compositeCtx.fillText('（未連接鏡頭・模擬舞台錄影模式）', W / 2, BOT_Y + BOT_H / 2 + 20);
+          compositeCtx.font = '600 20px "Noto Sans TC", sans-serif';
+          compositeCtx.fillText('（未連接鏡頭・模擬舞台錄影模式）', W / 2, BOT_Y + BOT_H / 2 + 24);
         }
 
-        // Optional Reels bottom-frame subtle decorative corner accents
         if (state.reelsDeco) {
           compositeCtx.save();
           const vigGrad = compositeCtx.createLinearGradient(0, H - 140, 0, H);
           vigGrad.addColorStop(0, 'rgba(2, 6, 23, 0)');
-          vigGrad.addColorStop(1, 'rgba(2, 6, 23, 0.52)');
+          vigGrad.addColorStop(1, 'rgba(2, 6, 23, 0.55)');
           compositeCtx.fillStyle = vigGrad;
           compositeCtx.fillRect(0, H - 140, W, 140);
 
           const badgeScale = 1 + beatBounce * 0.08;
-          compositeCtx.translate(36, H - 42);
+          compositeCtx.translate(28, H - 44);
           compositeCtx.scale(badgeScale, badgeScale);
-          compositeCtx.fillStyle = 'rgba(15, 23, 42, 0.65)';
-          drawRoundedRect(compositeCtx, 0, -22, 210, 40, 20);
+          compositeCtx.fillStyle = 'rgba(15, 23, 42, 0.68)';
+          drawRoundedRect(compositeCtx, 0, -22, 210, 42, 21);
           compositeCtx.fill();
           compositeCtx.strokeStyle = 'rgba(253, 230, 138, 0.45)';
           compositeCtx.lineWidth = 2;
@@ -1646,7 +1891,7 @@
           compositeCtx.restore();
         }
 
-        // School / Class Watermark Pill with Crest (bottom-right of video frame)
+        // School / Class Watermark Pill with Crest (bottom-right)
         const wmText = (state.schoolWatermark || '').trim();
         if (wmText) {
           compositeCtx.save();
@@ -1685,12 +1930,11 @@
           compositeCtx.restore();
         }
 
-        // Big countdown overlay inside bottom half
         if (state.bigCountdown) {
-          compositeCtx.fillStyle = 'rgba(0,0,0,0.28)';
+          compositeCtx.fillStyle = 'rgba(0,0,0,0.32)';
           compositeCtx.fillRect(0, BOT_Y, W, BOT_H);
           compositeCtx.fillStyle = '#ffffff';
-          compositeCtx.font = '900 130px "Inter", "Noto Sans TC", sans-serif';
+          compositeCtx.font = '900 112px "Inter", "Noto Sans TC", sans-serif';
           compositeCtx.textAlign = 'center';
           compositeCtx.textBaseline = 'middle';
           compositeCtx.fillText(state.bigCountdown, W / 2, BOT_Y + BOT_H / 2);
@@ -1748,7 +1992,6 @@
         }
 
         try {
-          // Ensure first frame is painted before capturing stream
           paintCompositeFrame();
           const videoStream = compositeCanvas.captureStream(30);
           const tracks = [...videoStream.getVideoTracks()];
@@ -1788,7 +2031,6 @@
             openResultModal(true);
           };
 
-          // 1000ms timeslice avoids rapid-chunk MP4 muxing quirks on iPadOS Safari
           mediaRecorder.start(1000);
           state.isRecording = true;
           state.recordStartTime = Date.now();
@@ -1824,122 +2066,211 @@
         state.isRecording = false;
       }
 
-      // ===================== PRECISION BEAT SCHEDULER =====================
-      let schedulerTimer = null;
-      let nextBeatTime = 0;
-      let stepCounter = 0;
+      // ===================== NEW GAMEPLAY ENGINE (30s SELECT -> BEAT REVEAL) =====================
+      let selectCountdownInterval = null;
       let scheduledUiTimers = [];
 
       function clearAllTimers() {
-        clearInterval(schedulerTimer);
-        schedulerTimer = null;
+        clearInterval(selectCountdownInterval);
+        selectCountdownInterval = null;
         scheduledUiTimers.forEach(id => clearTimeout(id));
         scheduledUiTimers = [];
+        stopBgm();
         stopCompositeLoop();
-        if ('speechSynthesis' in window) {
-          try { window.speechSynthesis.cancel(); } catch (_) {}
-        }
       }
 
-      function scheduleUiAt(audioTime, fn) {
-        const delayMs = Math.max(0, (audioTime - audioCtx.currentTime) * 1000);
-        const id = setTimeout(fn, delayMs);
+      function scheduleUiAfter(delaySec, fn) {
+        const id = setTimeout(fn, Math.max(0, Math.round(delaySec * 1000)));
         scheduledUiTimers.push(id);
       }
 
-      function getBeatsPerRound() {
-        // 8 intro beats + 8 play beats + (optional 4 reveal beats)
-        return 16 + (state.revealAfterRound ? 4 : 0);
+      function beginSelectionPhase() {
+        clearInterval(selectCountdownInterval);
+        scheduledUiTimers.forEach(id => clearTimeout(id));
+        scheduledUiTimers = [];
+        stopBgm();
+
+        state.phase = 'select';
+        state.timeLeft = state.selectSeconds;
+        state.userSelections = Array(8).fill(null);
+        state.revealedResults = Array(8).fill(null);
+        state.activeCardIdx = -1;
+        state.bigCountdown = '';
+        state.roundScore = 0;
+        state.phaseMessage = `第 ${state.currentRoundIdx + 1} 回合：${state.selectSeconds} 秒內點選每張卡答案！`;
+
+        renderCards();
+        updateHUD();
+
+        // Optional soft BGM during 30s selection
+        if (state.bgmDuringSelect && decodedAudioBuffers.bgm) {
+          startBgm(0.18, true, 0);
+        }
+
+        selectCountdownInterval = setInterval(() => {
+          if (state.phase !== 'select') {
+            clearInterval(selectCountdownInterval);
+            return;
+          }
+          state.timeLeft -= 1;
+          if (state.timeLeft > 0 && state.timeLeft <= 5) {
+            playCountdownTick(true);
+            state.phaseMessage = `最後 ${state.timeLeft} 秒！快啲揀晒 8 張卡！`;
+          } else if (state.timeLeft > 5) {
+            state.phaseMessage = `第 ${state.currentRoundIdx + 1} 回合：${state.timeLeft} 秒內點選每張卡答案！`;
+          }
+          updateHUD();
+
+          if (state.timeLeft <= 0) {
+            clearInterval(selectCountdownInterval);
+            selectCountdownInterval = null;
+            startBeatRevealPhase();
+          }
+        }, 1000);
       }
 
-      function scheduleSingleBeat(globalStep, time) {
-        const beatsPerRound = getBeatsPerRound();
-        const roundIdx = Math.floor(globalStep / beatsPerRound);
-        const beatInRound = globalStep % beatsPerRound;
+      function startBeatRevealPhase() {
+        if (state.phase !== 'select') return;
+        clearInterval(selectCountdownInterval);
+        selectCountdownInterval = null;
+        scheduledUiTimers.forEach(id => clearTimeout(id));
+        scheduledUiTimers = [];
 
-        if (roundIdx >= state.roundsData.length) {
-          scheduleUiAt(time, () => {
-            finishChallenge();
-          });
-          clearInterval(schedulerTimer);
-          schedulerTimer = null;
-          return;
-        }
+        state.phase = 'reveal_intro';
+        state.activeCardIdx = -1;
+        state.revealedResults = Array(8).fill(null);
+        state.roundScore = 0;
+        state.bigCountdown = '';
+        state.phaseMessage = '答案已鎖定！音樂響起，預備跟拍開牌！';
 
-        // Compute round BPM
-        const roundBpm = state.speedUpPerRound
-          ? Math.min(150, state.baseBpm + roundIdx * 8)
-          : state.baseBpm;
+        renderCards();
+        updateHUD();
 
-        // Sound synthesis per beat
-        if (beatInRound < 8) {
-          // Intro 8 beats: cards appear one by one; beats 4,5,6,7 play countdown chimes
-          playKick(time);
-          playHiHat(time + (60 / roundBpm) * 0.5);
-          if (beatInRound === 4) playClave(time, 660, 0.38);
-          if (beatInRound === 5) playClave(time, 740, 0.42);
-          if (beatInRound === 6) playClave(time, 880, 0.46);
-          if (beatInRound === 7) playClave(time, 1175, 0.55);
-        } else if (beatInRound < 16) {
-          // Active play 8 beats: steady strong beat
-          playKick(time);
-          playClave(time, (beatInRound % 4 === 0) ? 980 : 720, 0.4);
-          playHiHat(time + (60 / roundBpm) * 0.5);
-        } else {
-          // Reveal phase (4 beats)
-          if (beatInRound === 16) {
-            playRevealChime(time);
-          } else {
-            playHiHat(time);
-          }
-        }
+        // Start full-volume BGM cleanly from 0.00s so both "One, two, three, go!" callouts lock perfectly!
+        const bgmStartAudioTime = startBgm(0.55, false, 0) || (audioCtx ? audioCtx.currentTime + 0.03 : 0);
+        const deck = state.roundsData[state.currentRoundIdx] || [];
+        const roundResults = Array(8).fill(null);
 
-        // Schedule UI state sync
-        scheduleUiAt(time, () => {
+        // Callout #1 visual cues
+        scheduleUiAfter(REVEAL_TIMELINE.callout1At, () => {
           if (state.phase === 'idle' || state.phase === 'finished') return;
-          state.currentRoundIdx = roundIdx;
-          state.currentBpm = roundBpm;
+          state.phaseMessage = '預備開上排 4 張卡！';
           pulseBeatLight();
+          updateHUD();
+        });
 
-          if (beatInRound < 8) {
-            state.phase = 'intro';
-            state.visibleCardsCount = beatInRound + 1;
-            state.activeCardIdx = -1;
-            if (beatInRound < 4) {
-              state.bigCountdown = '';
-              state.phaseMessage = `第 ${roundIdx + 1} 回合預覽數字卡...`;
+        const cdLabels = ['1', '2', '3', 'GO!'];
+        REVEAL_TIMELINE.callout1CountAt.forEach((sec, idx) => {
+          scheduleUiAfter(sec, () => {
+            if (state.phase === 'idle' || state.phase === 'finished') return;
+            state.bigCountdown = cdLabels[idx];
+            pulseBeatLight();
+            updateHUD();
+          });
+        });
+
+        // Helper to schedule one card reveal on exact beat
+        function scheduleCardReveal(cardIdx, beatSec) {
+          const num = deck[cardIdx];
+          const expected = classifyNumber(num);
+          const chosen = state.userSelections[cardIdx];
+          const isCorrect = chosen === expected;
+          const voiceToSpeak = (chosen === 'prime' || chosen === 'composite') ? chosen : expected;
+
+          // Schedule Web Audio voice & correct/wrong SFX precisely on audio clock
+          if (audioCtx) {
+            const exactAudioTime = bgmStartAudioTime + beatSec;
+            playVoiceClip(voiceToSpeak, cardIdx, exactAudioTime);
+            if (isCorrect) {
+              playCorrectDing(exactAudioTime + 0.14);
             } else {
-              const cdLabels = ['3', '2', '1', 'GO!'];
-              const cdIdx = beatInRound - 4;
-              state.bigCountdown = cdLabels[cdIdx];
-              state.phaseMessage = `預備... ${state.bigCountdown}`;
-              speakCountdown(cdIdx);
+              playWrongBuzzer(exactAudioTime + 0.12);
             }
-          } else if (beatInRound < 16) {
-            state.phase = 'play';
-            state.visibleCardsCount = 8;
-            state.activeCardIdx = beatInRound - 8;
-            state.bigCountdown = '';
-            state.phaseMessage = state.trapOne
-              ? '踩拍讀出：「質！」／「合！」／「唔係！」'
-              : '踩拍讀出：「質數！」／「合成數！」';
-          } else {
-            state.phase = 'reveal';
-            state.visibleCardsCount = 8;
-            state.activeCardIdx = -1;
-            state.bigCountdown = '';
-            state.phaseMessage = '答案揭曉！核對一下啱唔啱？';
           }
 
+          // Schedule synchronized UI reveal
+          scheduleUiAfter(beatSec, () => {
+            if (state.phase === 'idle' || state.phase === 'finished') return;
+            state.phase = 'reveal_beat';
+            state.bigCountdown = '';
+            state.activeCardIdx = cardIdx;
+            const resObj = { correct: isCorrect, expected, chosen };
+            state.revealedResults[cardIdx] = resObj;
+            roundResults[cardIdx] = resObj;
+            if (isCorrect) {
+              state.roundScore += 1;
+              state.phaseMessage = `第 ${cardIdx + 1} 張「${num}」：${getClassLabel(expected)} ✓ 答啱！`;
+            } else {
+              const chosenText = chosen ? getClassLabel(chosen) : '漏答';
+              state.phaseMessage = `第 ${cardIdx + 1} 張「${num}」：✕（你揀${chosenText}・正解${getClassLabel(expected)}）`;
+            }
+            pulseBeatLight();
+            renderCards();
+            updateHUD();
+          });
+        }
+
+        // Schedule Row 1 (cards 0..3)
+        REVEAL_TIMELINE.row1Beats.forEach((sec, idx) => scheduleCardReveal(idx, sec));
+
+        // Callout #2 visual cues
+        scheduleUiAfter(REVEAL_TIMELINE.callout2At, () => {
+          if (state.phase === 'idle' || state.phase === 'finished') return;
+          state.activeCardIdx = -1;
+          state.phaseMessage = '預備開下排 4 張卡！';
+          pulseBeatLight();
           renderCards();
           updateHUD();
+        });
+
+        REVEAL_TIMELINE.callout2CountAt.forEach((sec, idx) => {
+          scheduleUiAfter(sec, () => {
+            if (state.phase === 'idle' || state.phase === 'finished') return;
+            state.bigCountdown = cdLabels[idx];
+            pulseBeatLight();
+            updateHUD();
+          });
+        });
+
+        // Schedule Row 2 (cards 4..7)
+        REVEAL_TIMELINE.row2Beats.forEach((sec, idx) => scheduleCardReveal(idx + 4, sec));
+
+        // Round summary
+        scheduleUiAfter(REVEAL_TIMELINE.summaryAt, () => {
+          if (state.phase === 'idle' || state.phase === 'finished') return;
+          state.phase = 'round_summary';
+          state.activeCardIdx = -1;
+          state.bigCountdown = `${state.roundScore} / 8`;
+          state.phaseMessage = state.roundScore === 8
+            ? '全中滿分！太厲害啦！🎉'
+            : `本回合得分：${state.roundScore} / 8`;
+          playRoundFanfare(audioCtx ? audioCtx.currentTime : 0, state.roundScore === 8);
+          state.roundHistory.push({
+            deck: deck.slice(),
+            selections: state.userSelections.slice(),
+            results: roundResults.slice(),
+            score: state.roundScore
+          });
+          renderCards();
+          updateHUD();
+        });
+
+        // Next round or finish
+        scheduleUiAfter(REVEAL_TIMELINE.roundEndAt, () => {
+          if (state.phase === 'idle' || state.phase === 'finished') return;
+          stopBgm();
+          if (state.currentRoundIdx + 1 < state.roundsData.length) {
+            state.currentRoundIdx += 1;
+            beginSelectionPhase();
+          } else {
+            finishChallenge();
+          }
         });
       }
 
       async function startChallenge(withRecording) {
-        // CRITICAL for iPadOS Safari: unlock AudioContext & TTS synchronously inside user gesture BEFORE any await!
+        // CRITICAL for iPadOS Safari: unlock AudioContext synchronously inside user gesture BEFORE any await!
         ensureAudioGraph();
-        prewarmSpeech();
 
         const shouldRecord = withRecording && !state.projectionMode;
         if (shouldRecord && !state.cameraReady) {
@@ -1950,46 +2281,26 @@
           try { await audioCtx.resume(); } catch (_) {}
         }
 
+        // Decode MP3 BGM + male/female voices before starting
+        showToast('正在準備音樂與粵語語音...');
+        await ensureAudioBuffersDecoded();
+
         clearAllTimers();
 
         state.roundsData = buildAllRounds(state);
+        state.roundHistory = [];
         state.currentRoundIdx = 0;
-        state.currentBpm = state.baseBpm;
-        state.phase = 'intro';
-        state.visibleCardsCount = 0;
-        state.activeCardIdx = -1;
-        state.bigCountdown = '';
-        state.phaseMessage = '即將開始...';
 
         idleControls.classList.add('hidden');
         quickCamTools.classList.add('hidden');
         activeControls.classList.remove('hidden');
 
-        renderCards();
-        updateHUD();
+        beginSelectionPhase();
 
         if (shouldRecord) {
           startCompositeRecording();
           startCompositeLoop();
         }
-
-        stepCounter = 0;
-        nextBeatTime = audioCtx.currentTime + 0.25;
-
-        const lookaheadSec = 0.12;
-        schedulerTimer = setInterval(() => {
-          const beatsPerRound = getBeatsPerRound();
-          while (nextBeatTime < audioCtx.currentTime + lookaheadSec) {
-            const rIdx = Math.floor(stepCounter / beatsPerRound);
-            const rBpm = state.speedUpPerRound
-              ? Math.min(150, state.baseBpm + rIdx * 8)
-              : state.baseBpm;
-            scheduleSingleBeat(stepCounter, nextBeatTime);
-            nextBeatTime += 60 / rBpm;
-            stepCounter++;
-            if (rIdx >= state.roundsData.length) break;
-          }
-        }, 25);
       }
 
       function finishChallenge() {
@@ -2018,11 +2329,12 @@
         stopCompositeRecording(false);
         state.phase = 'idle';
         state.currentRoundIdx = 0;
-        state.currentBpm = state.baseBpm;
-        state.visibleCardsCount = 8;
+        state.userSelections = Array(8).fill(null);
+        state.revealedResults = Array(8).fill(null);
         state.activeCardIdx = -1;
         state.bigCountdown = '';
-        state.phaseMessage = '口令：「質！」／「合！」（預備按下方開始）';
+        state.roundScore = 0;
+        state.phaseMessage = '30 秒內點選每張卡「質數」或「合成數」，再踩拍開牌！';
         activeControls.classList.add('hidden');
         idleControls.classList.remove('hidden');
         quickCamTools.classList.remove('hidden');
@@ -2033,7 +2345,15 @@
 
       // ===================== RESULT MODAL =====================
       function openResultModal(hasVideo) {
-        resultTitle.textContent = hasVideo ? '挑戰完成！同屏短片已合成' : '練習完成！核對標準答案';
+        const totalQuestions = state.roundHistory.length * 8;
+        const totalCorrect = state.roundHistory.reduce((acc, r) => acc + r.score, 0);
+        const pct = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
+
+        resultTitle.textContent = hasVideo ? '挑戰完成！同屏短片已合成' : '挑戰完成！成績與答案總覽';
+        scoreMainText.textContent = `本局總分：${totalCorrect} / ${totalQuestions}`;
+        scoreSubText.textContent = pct === 100
+          ? '正確率 100%・滿分過關！太犀利啦！🎉'
+          : `正確率 ${pct}%（點擊下方題目可重溫錯題）`;
 
         if (hasVideo && state.recordedBlobUrl) {
           videoReviewContainer.classList.remove('hidden');
@@ -2042,12 +2362,11 @@
           recordedVideoPlayer.load();
           const now = new Date();
           const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
-          state.recordedFilename = `質數合成數-BeatChallenge-${stamp}.${state.recordedExt}`;
+          state.recordedFilename = `英皇書院同學會小學-質合Beat-${stamp}.${state.recordedExt}`;
           downloadVideoBtn.href = state.recordedBlobUrl;
           downloadVideoBtn.download = state.recordedFilename;
-          videoFormatNote.textContent = `影片格式：${state.recordedExt.toUpperCase()}（9:16 直度同屏合成，本地裝置產生）`;
+          videoFormatNote.textContent = `影片格式：${state.recordedExt.toUpperCase()}（含背景音樂、男女聲語音及校徽水印）`;
 
-          // Show native iPadOS / iOS Share-to-Photos button when supported
           let canNativeShare = false;
           if (state.recordedBlob && navigator.canShare && typeof File !== 'undefined') {
             try {
@@ -2067,28 +2386,26 @@
           practiceSummaryBanner.classList.remove('hidden');
         }
 
-        // Build answer sheet
+        // Build round-by-round answer sheet with user's choice & right/wrong indicator
         answerSummaryList.innerHTML = '';
-        state.roundsData.forEach((deck, rIdx) => {
+        state.roundHistory.forEach((roundRec, rIdx) => {
           const block = document.createElement('div');
           block.className = 'p-2.5 rounded-xl bg-slate-800/70 border border-white/10';
           const heading = document.createElement('div');
-          heading.className = 'text-[11px] font-bold text-amber-300 mb-1.5';
-          heading.textContent = `第 ${rIdx + 1} 回合`;
+          heading.className = 'flex items-center justify-between text-[11px] font-bold text-amber-300 mb-1.5';
+          heading.innerHTML = `<span>第 ${rIdx + 1} 回合</span><span>得分 ${roundRec.score} / 8</span>`;
           block.appendChild(heading);
 
           const grid = document.createElement('div');
           grid.className = 'grid grid-cols-4 gap-1.5';
-          deck.forEach(num => {
-            const cls = classifyNumber(num);
+          roundRec.deck.forEach((num, idx) => {
+            const res = roundRec.results[idx] || { correct: false, expected: classifyNumber(num), chosen: null };
             const pill = document.createElement('div');
-            const colorCls = cls === 'prime'
-              ? 'bg-sky-500/20 border-sky-400/50 text-sky-100'
-              : (cls === 'composite'
-                ? 'bg-orange-500/20 border-orange-400/50 text-orange-100'
-                : 'bg-slate-600/40 border-slate-400/50 text-slate-200');
+            const colorCls = res.correct
+              ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-100'
+              : 'bg-rose-500/25 border-rose-400/70 text-rose-100';
             pill.className = `px-1.5 py-1 rounded-lg border text-center ${colorCls}`;
-            pill.innerHTML = `<div class="text-sm font-black leading-tight">${num}</div><div class="text-[9px] font-bold opacity-90">${getClassLabel(cls)}</div>`;
+            pill.innerHTML = `<div class="text-sm font-black leading-tight">${num} ${res.correct ? '✓' : '✕'}</div><div class="text-[9px] font-bold opacity-90">${getClassLabel(res.expected)}</div>`;
             grid.appendChild(pill);
           });
           block.appendChild(grid);
@@ -2120,8 +2437,24 @@
           roundsSettingRow.classList.remove('hidden');
         }
 
-        bpmSlider.value = String(draftSettings.baseBpm);
-        bpmValueLabel.textContent = `${draftSettings.baseBpm} BPM`;
+        timeLimitValueLabel.textContent = `${draftSettings.selectSeconds} 秒`;
+        document.querySelectorAll('.time-opt').forEach(btn => {
+          const active = Number(btn.dataset.sec) === draftSettings.selectSeconds;
+          btn.className = `time-opt py-1.5 rounded-lg border text-xs font-bold transition ${
+            active
+              ? 'bg-amber-400 border-amber-300 text-slate-950'
+              : 'bg-slate-800 border-white/10 text-slate-300 hover:bg-slate-700'
+          }`;
+        });
+
+        document.querySelectorAll('.gender-opt').forEach(btn => {
+          const active = btn.dataset.gender === draftSettings.voiceGender;
+          btn.className = `gender-opt py-2 px-2 rounded-lg border text-xs font-bold transition ${
+            active
+              ? 'bg-indigo-500 border-indigo-300 text-white shadow'
+              : 'bg-slate-800 border-white/10 text-slate-300 hover:bg-slate-700'
+          }`;
+        });
 
         roundsValueLabel.textContent = `${draftSettings.totalRounds} 回合`;
         document.querySelectorAll('.round-opt').forEach(btn => {
@@ -2133,20 +2466,10 @@
           }`;
         });
 
+        bgmSelectToggle.checked = draftSettings.bgmDuringSelect;
         trapOneToggle.checked = draftSettings.trapOne;
-        revealToggle.checked = draftSettings.revealAfterRound;
-        speedUpToggle.checked = draftSettings.speedUpPerRound;
         reelsDecoToggle.checked = draftSettings.reelsDeco;
         schoolWatermarkInput.value = draftSettings.schoolWatermark || '';
-
-        document.querySelectorAll('.voice-opt').forEach(btn => {
-          const active = btn.dataset.voice === draftSettings.voiceMode;
-          btn.className = `voice-opt py-1.5 px-2 rounded-lg border text-xs font-bold transition ${
-            active
-              ? 'bg-amber-400 border-amber-300 text-slate-950'
-              : 'bg-slate-800 border-white/10 text-slate-300 hover:bg-slate-700'
-          }`;
-        });
       }
 
       function updateCustomHint() {
@@ -2158,9 +2481,7 @@
       }
 
       // ===================== EVENT LISTENERS =====================
-      enableCameraBtn.addEventListener('click', () => {
-        initCamera();
-      });
+      enableCameraBtn.addEventListener('click', () => initCamera());
 
       toggleMirrorBtn.addEventListener('click', () => {
         state.isMirrored = !state.isMirrored;
@@ -2180,19 +2501,20 @@
       toggleMuteBtn.addEventListener('click', () => {
         state.isMuted = !state.isMuted;
         if (speakerGain) {
-          speakerGain.gain.value = state.isMuted ? 0 : 0.42;
+          speakerGain.gain.value = state.isMuted ? 0 : 0.85;
         }
         toggleMuteBtn.innerHTML = state.isMuted
           ? '<i data-lucide="volume-x" class="w-4 h-4 text-rose-400"></i>'
           : '<i data-lucide="volume-2" class="w-4 h-4"></i>';
         if (window.lucide) lucide.createIcons();
-        showToast(state.isMuted ? '已靜音（錄影仍會保留節拍聲）' : '已開啟節拍聲');
+        showToast(state.isMuted ? '已靜音（錄影仍會保留音樂與語音）' : '已開啟聲音');
       });
 
       previewDeckBtn.addEventListener('click', () => {
         state.roundsData = buildAllRounds(state);
         state.currentRoundIdx = 0;
-        state.visibleCardsCount = 8;
+        state.userSelections = Array(8).fill(null);
+        state.revealedResults = Array(8).fill(null);
         renderCards();
         updateHUD();
         showToast('已重新抽取 1–100 數字卡');
@@ -2200,19 +2522,19 @@
 
       startRecordBtn.addEventListener('click', () => startChallenge(true));
       startPracticeBtn.addEventListener('click', () => startChallenge(false));
+      lockAnswersBtn.addEventListener('click', () => startBeatRevealPhase());
       stopChallengeBtn.addEventListener('click', cancelChallenge);
 
       function openSettingsModal() {
         draftSettings = {
           level: state.level,
-          baseBpm: state.baseBpm,
+          selectSeconds: state.selectSeconds,
           totalRounds: state.totalRounds,
           trapOne: state.trapOne,
-          revealAfterRound: state.revealAfterRound,
-          speedUpPerRound: state.speedUpPerRound,
+          bgmDuringSelect: state.bgmDuringSelect,
+          voiceGender: state.voiceGender,
           customRaw: state.customRaw,
           schoolWatermark: state.schoolWatermark,
-          voiceMode: state.voiceMode,
           reelsDeco: state.reelsDeco
         };
         customNumbersInput.value = draftSettings.customRaw;
@@ -2221,15 +2543,25 @@
       }
 
       openSettingsBtn.addEventListener('click', openSettingsModal);
-
-      closeSettingsBtn.addEventListener('click', () => {
-        settingsModal.classList.add('hidden');
-      });
+      closeSettingsBtn.addEventListener('click', () => settingsModal.classList.add('hidden'));
 
       document.querySelectorAll('.level-opt').forEach(btn => {
         btn.addEventListener('click', () => {
           draftSettings.level = btn.dataset.level;
-          draftSettings.baseBpm = LEVEL_CONFIG[draftSettings.level].defaultBpm;
+          syncSettingsModalUI();
+        });
+      });
+
+      document.querySelectorAll('.time-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          draftSettings.selectSeconds = Number(btn.dataset.sec);
+          syncSettingsModalUI();
+        });
+      });
+
+      document.querySelectorAll('.gender-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          draftSettings.voiceGender = btn.dataset.gender;
           syncSettingsModalUI();
         });
       });
@@ -2241,31 +2573,16 @@
         });
       });
 
-      document.querySelectorAll('.voice-opt').forEach(btn => {
-        btn.addEventListener('click', () => {
-          draftSettings.voiceMode = btn.dataset.voice;
-          syncSettingsModalUI();
-        });
-      });
-
-      bpmSlider.addEventListener('input', () => {
-        draftSettings.baseBpm = Number(bpmSlider.value);
-        bpmValueLabel.textContent = `${draftSettings.baseBpm} BPM`;
-      });
-
       customNumbersInput.addEventListener('input', () => {
         draftSettings.customRaw = customNumbersInput.value;
         updateCustomHint();
       });
 
+      bgmSelectToggle.addEventListener('change', () => {
+        draftSettings.bgmDuringSelect = bgmSelectToggle.checked;
+      });
       trapOneToggle.addEventListener('change', () => {
         draftSettings.trapOne = trapOneToggle.checked;
-      });
-      revealToggle.addEventListener('change', () => {
-        draftSettings.revealAfterRound = revealToggle.checked;
-      });
-      speedUpToggle.addEventListener('change', () => {
-        draftSettings.speedUpPerRound = speedUpToggle.checked;
       });
       reelsDecoToggle.addEventListener('change', () => {
         draftSettings.reelsDeco = reelsDecoToggle.checked;
@@ -2274,32 +2591,28 @@
         draftSettings.schoolWatermark = schoolWatermarkInput.value.slice(0, 28);
       });
 
-      openShareFromSettingsBtn.addEventListener('click', () => {
-        openShareModalWithConfig(draftSettings);
-      });
+      openShareFromSettingsBtn.addEventListener('click', () => openShareModalWithConfig(draftSettings));
 
       saveSettingsBtn.addEventListener('click', () => {
         state.level = draftSettings.level;
-        state.baseBpm = draftSettings.baseBpm;
-        state.currentBpm = draftSettings.baseBpm;
+        state.selectSeconds = draftSettings.selectSeconds;
+        state.timeLeft = draftSettings.selectSeconds;
         state.totalRounds = draftSettings.totalRounds;
         state.trapOne = draftSettings.trapOne;
-        state.revealAfterRound = draftSettings.revealAfterRound;
-        state.speedUpPerRound = draftSettings.speedUpPerRound;
+        state.bgmDuringSelect = draftSettings.bgmDuringSelect;
+        state.voiceGender = draftSettings.voiceGender;
         state.customRaw = draftSettings.customRaw;
         state.schoolWatermark = (draftSettings.schoolWatermark || '').trim();
-        state.voiceMode = draftSettings.voiceMode;
         state.reelsDeco = draftSettings.reelsDeco;
         saveLocalPrefs();
 
         state.roundsData = buildAllRounds(state);
         state.currentRoundIdx = 0;
         state.phase = 'idle';
-        state.visibleCardsCount = 8;
+        state.userSelections = Array(8).fill(null);
+        state.revealedResults = Array(8).fill(null);
         state.activeCardIdx = -1;
-        state.phaseMessage = state.trapOne
-          ? '口令：「質！」／「合！」／見到 1 講「唔係！」'
-          : '口令：「質！」／「合！」（預備按下方開始）';
+        state.phaseMessage = `${state.selectSeconds} 秒內點選每張卡「質數」或「合成數」，再踩拍開牌！`;
 
         renderCards();
         updateHUD();
@@ -2308,9 +2621,7 @@
       });
 
       // Share & QR Modal Listeners
-      closeShareBtn.addEventListener('click', () => {
-        shareModal.classList.add('hidden');
-      });
+      closeShareBtn.addEventListener('click', () => shareModal.classList.add('hidden'));
 
       copyShareUrlBtn.addEventListener('click', async () => {
         const url = shareUrlInput.value;
@@ -2329,7 +2640,6 @@
       });
 
       downloadQrBtn.addEventListener('click', () => {
-        // Compose a clean printable QR poster card (480x580)
         const poster = document.createElement('canvas');
         poster.width = 480;
         poster.height = 580;
@@ -2366,7 +2676,7 @@
 
         const a = document.createElement('a');
         a.href = poster.toDataURL('image/png');
-        a.download = '質數合成數-BeatChallenge-QR.png';
+        a.download = '英皇書院同學會小學-BeatChallenge-QR.png';
         a.click();
         showToast('已下載 QR Code 圖片！');
       });
@@ -2379,7 +2689,7 @@
       });
 
       exitProjectionBtn.addEventListener('click', () => {
-        if (state.phase === 'intro' || state.phase === 'play' || state.phase === 'reveal') {
+        if (state.phase !== 'idle' && state.phase !== 'finished') {
           cancelChallenge();
         }
         state.projectionMode = false;
@@ -2392,12 +2702,14 @@
       projShuffleBtn.addEventListener('click', () => {
         state.roundsData = buildAllRounds(state);
         state.currentRoundIdx = 0;
-        state.visibleCardsCount = 8;
+        state.userSelections = Array(8).fill(null);
+        state.revealedResults = Array(8).fill(null);
         renderCards();
         updateHUD();
         showToast('已重新抽取 1–100 數字卡');
       });
       projStartBtn.addEventListener('click', () => startChallenge(false));
+      projLockBtn.addEventListener('click', () => startBeatRevealPhase());
       projStopBtn.addEventListener('click', cancelChallenge);
 
       // Native Share-to-Photos for Recorded Video (iPadOS Safari)
@@ -2409,7 +2721,7 @@
           });
           await navigator.share({
             files: [file],
-            title: '質數與合成數 Beat Challenge'
+            title: '英皇書院同學會小學｜質數與合成數 Beat Challenge'
           });
         } catch (err) {
           if (err && err.name !== 'AbortError') {
@@ -2423,8 +2735,9 @@
         recordedVideoPlayer.pause();
         state.phase = 'idle';
         state.currentRoundIdx = 0;
-        state.visibleCardsCount = 8;
-        state.phaseMessage = '口令：「質！」／「合！」（預備按下方開始）';
+        state.userSelections = Array(8).fill(null);
+        state.revealedResults = Array(8).fill(null);
+        state.phaseMessage = `${state.selectSeconds} 秒內點選每張卡「質數」或「合成數」，再踩拍開牌！`;
         renderCards();
         updateHUD();
       });
@@ -2435,7 +2748,8 @@
         state.roundsData = buildAllRounds(state);
         state.currentRoundIdx = 0;
         state.phase = 'idle';
-        state.visibleCardsCount = 8;
+        state.userSelections = Array(8).fill(null);
+        state.revealedResults = Array(8).fill(null);
         state.activeCardIdx = -1;
         state.phaseMessage = '已抽出新卡！預備好即可開始';
         renderCards();
@@ -2451,6 +2765,7 @@
         applyProjectionModeUI();
         renderCards();
         updateHUD();
+        prefetchAudioFiles();
         if (window.lucide) {
           lucide.createIcons();
         }
