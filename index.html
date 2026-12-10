@@ -112,6 +112,21 @@
       0% { transform: scale(1.45); }
       100% { transform: scale(1); }
     }
+    .avatar-bob {
+      animation: avatarBob 1.8s ease-in-out infinite;
+    }
+    @keyframes avatarBob {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.02); }
+    }
+    .avatar-beat-pop {
+      animation: avatarBeatPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes avatarBeatPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.08) translateY(-6px); }
+      100% { transform: scale(1); }
+    }
     /* Custom scrollbar inside modals */
     .custom-scroll::-webkit-scrollbar { width: 6px; }
     .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
@@ -265,22 +280,14 @@
       <!-- Live Camera Feed -->
       <video id="cameraVideo" class="w-full h-full object-cover mirror-video hidden" playsinline webkit-playsinline autoplay muted></video>
 
-      <!-- Fallback Studio Preview when camera not yet enabled or denied -->
-      <div id="cameraFallback" class="absolute inset-0 flex flex-col items-center justify-center px-6 text-center bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950">
-        <div class="w-20 h-20 rounded-full bg-indigo-500/20 border-2 border-indigo-400/50 flex items-center justify-center mb-3 shadow-lg">
-          <i data-lucide="camera" class="w-9 h-9 text-indigo-300"></i>
+      <!-- Fallback Mascot Avatar Stage (when camera is off or user chooses Avatar mode) -->
+      <div id="cameraFallback" class="absolute inset-0 flex flex-col items-center justify-center pb-20 pt-6 px-4 text-center bg-gradient-to-b from-slate-800 via-indigo-950 to-slate-950 overflow-hidden">
+        <!-- Soft glowing spotlight behind mascot -->
+        <div class="pointer-events-none absolute w-56 h-56 rounded-full bg-amber-400/20 blur-2xl"></div>
+        <img id="avatarStageImg" src="./avatars/girl-talk.gif" alt="英皇書院同學會小學 虛擬角色" class="relative z-10 h-[78%] max-h-[250px] w-auto object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.55)] avatar-bob select-none pointer-events-none" />
+        <div id="avatarSpeechBubble" class="hidden relative z-10 -mt-2 px-3 py-1 rounded-full bg-white text-slate-900 text-xs font-black shadow-lg border-2 border-amber-400">
+          質數！
         </div>
-        <h2 id="cameraFallbackTitle" class="text-base font-extrabold text-white mb-1">開啟前置鏡頭即時自拍錄影</h2>
-        <p id="cameraFallbackDesc" class="text-xs text-slate-300 leading-relaxed max-w-[260px] mb-4">
-          開鏡頭後學生可以望住自己個樣跟拍子答題，並即時將上方數字卡同下方畫面合成一條直度短片。
-        </p>
-        <button id="enableCameraBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-500 hover:bg-indigo-400 active:scale-95 text-white text-xs font-bold shadow-lg transition">
-          <i data-lucide="video" class="w-4 h-4"></i>
-          開啟鏡頭及咪高峰
-        </button>
-        <p class="text-[11px] text-slate-400 mt-3">
-          所有影像只喺本地裝置處理，唔會上傳伺服器；冇鏡頭亦可直接按「純練習」試玩。
-        </p>
       </div>
 
       <!-- Top-left REC Indicator (Visible only when recording) -->
@@ -294,6 +301,23 @@
       <div id="liveWatermarkBadge" class="hidden pointer-events-none absolute top-3 left-3 z-10 flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-slate-950/65 border border-amber-300/40 text-amber-100 text-[11px] font-extrabold backdrop-blur-md shadow-md">
         <img class="school-logo-img w-5 h-6 rounded-sm bg-white p-[1px] object-contain shrink-0" alt="校徽" />
         <span id="liveWatermarkText"></span>
+      </div>
+
+      <!-- Left-side Camera & Mascot Switcher (Placed on the left so bottom dock never blocks touch!) -->
+      <div id="leftStageTools" class="absolute top-12 left-3 z-20 flex flex-col items-start gap-1.5">
+        <button id="enableCameraBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-600/95 hover:bg-indigo-500 active:scale-95 text-white text-[11px] font-extrabold shadow-lg border border-indigo-300/40 backdrop-blur-md transition">
+          <i data-lucide="video" class="w-3.5 h-3.5"></i>
+          <span id="enableCameraBtnText">開啟鏡頭</span>
+        </button>
+
+        <div class="inline-flex items-center gap-1 p-1 rounded-full bg-slate-950/75 border border-white/20 backdrop-blur-md shadow-md">
+          <button id="chooseGirlBtn" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold transition active:scale-95">
+            女同學
+          </button>
+          <button id="chooseBoyBtn" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold transition active:scale-95">
+            男同學
+          </button>
+        </div>
       </div>
 
       <!-- Top-right Quick Camera Controls (Hidden during active play) -->
@@ -815,6 +839,10 @@
         roundScore: 0,
 
         // Camera & Audio
+        useCamera: false,
+        avatarRole: 'girl', // 'girl' | 'boy'
+        avatarSpeakingUntil: 0,
+        avatarSpeechText: '',
         cameraReady: false,
         facingMode: 'user',
         isMirrored: true,
@@ -846,9 +874,13 @@
 
       const cameraVideo = document.getElementById('cameraVideo');
       const cameraFallback = document.getElementById('cameraFallback');
-      const cameraFallbackTitle = document.getElementById('cameraFallbackTitle');
-      const cameraFallbackDesc = document.getElementById('cameraFallbackDesc');
+      const avatarStageImg = document.getElementById('avatarStageImg');
+      const avatarSpeechBubble = document.getElementById('avatarSpeechBubble');
+      const leftStageTools = document.getElementById('leftStageTools');
       const enableCameraBtn = document.getElementById('enableCameraBtn');
+      const enableCameraBtnText = document.getElementById('enableCameraBtnText');
+      const chooseGirlBtn = document.getElementById('chooseGirlBtn');
+      const chooseBoyBtn = document.getElementById('chooseBoyBtn');
 
       const recIndicator = document.getElementById('recIndicator');
       const recTimer = document.getElementById('recTimer');
@@ -1119,12 +1151,80 @@
         }, 2600);
       }
 
+      // ===================== AVATAR MASCOT ASSETS & UI =====================
+      const AVATAR_FILES = {
+        girl_open: './avatars/girl-open.png',
+        girl_closed: './avatars/girl-closed.png',
+        girl_gif: './avatars/girl-talk.gif',
+        boy_open: './avatars/boy-open.png',
+        boy_closed: './avatars/boy-closed.png',
+        boy_gif: './avatars/boy-talk.gif'
+      };
+      const avatarImages = {};
+
+      function preloadAvatarImages() {
+        ['girl_open', 'girl_closed', 'boy_open', 'boy_closed'].forEach(key => {
+          const img = new Image();
+          img.src = AVATAR_FILES[key];
+          avatarImages[key] = img;
+        });
+      }
+
+      function syncStageModeUI() {
+        const showCam = state.useCamera && state.cameraReady;
+        if (showCam) {
+          cameraVideo.classList.remove('hidden');
+          cameraFallback.classList.add('hidden');
+          enableCameraBtnText.textContent = '改用公仔';
+          enableCameraBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/80 hover:bg-slate-800 active:scale-95 text-amber-200 text-[11px] font-extrabold shadow-lg border border-amber-300/40 backdrop-blur-md transition';
+        } else {
+          cameraVideo.classList.add('hidden');
+          cameraFallback.classList.remove('hidden');
+          enableCameraBtnText.textContent = '開啟鏡頭';
+          enableCameraBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-600/95 hover:bg-indigo-500 active:scale-95 text-white text-[11px] font-extrabold shadow-lg border border-indigo-300/40 backdrop-blur-md transition';
+        }
+
+        const girlActive = !showCam && state.avatarRole === 'girl';
+        const boyActive = !showCam && state.avatarRole === 'boy';
+        chooseGirlBtn.className = `px-2.5 py-1 rounded-full text-[11px] font-extrabold transition active:scale-95 ${
+          girlActive ? 'bg-pink-500 text-white shadow' : 'text-slate-200 hover:bg-white/10'
+        }`;
+        chooseBoyBtn.className = `px-2.5 py-1 rounded-full text-[11px] font-extrabold transition active:scale-95 ${
+          boyActive ? 'bg-sky-500 text-white shadow' : 'text-slate-200 hover:bg-white/10'
+        }`;
+
+        // Update animated talking GIF or smiling frame in DOM stage
+        const role = state.avatarRole === 'boy' ? 'boy' : 'girl';
+        const isTalking = state.phase === 'idle' || state.phase === 'reveal_intro' || state.phase === 'reveal_beat' || state.phase === 'round_summary' || (performance.now() < state.avatarSpeakingUntil);
+        const targetSrc = isTalking ? AVATAR_FILES[`${role}_gif`] : AVATAR_FILES[`${role}_closed`];
+        if (!avatarStageImg.getAttribute('data-cur-src') || avatarStageImg.getAttribute('data-cur-src') !== targetSrc) {
+          avatarStageImg.setAttribute('data-cur-src', targetSrc);
+          avatarStageImg.src = targetSrc;
+        }
+
+        if (!showCam && state.avatarSpeechText && (state.phase === 'reveal_beat' || state.phase === 'round_summary')) {
+          avatarSpeechBubble.textContent = state.avatarSpeechText;
+          avatarSpeechBubble.classList.remove('hidden');
+        } else {
+          avatarSpeechBubble.classList.add('hidden');
+        }
+      }
+
+      function pulseAvatarBeat(speechText) {
+        state.avatarSpeakingUntil = performance.now() + 650;
+        if (speechText) state.avatarSpeechText = speechText;
+        syncStageModeUI();
+        avatarStageImg.classList.remove('avatar-beat-pop');
+        void avatarStageImg.offsetWidth;
+        avatarStageImg.classList.add('avatar-beat-pop');
+      }
+
       // ===================== CAMERA MANAGEMENT =====================
       async function initCamera() {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          cameraFallbackTitle.textContent = '此瀏覽器暫不支援鏡頭存取';
-          cameraFallbackDesc.textContent = '請使用 Safari、Chrome 或直接於平板開啟，現時仍可按「純練習」體驗挑戰。';
-          showToast('此環境未能存取鏡頭，可使用純練習模式');
+          showToast('此瀏覽器不支援鏡頭，已自動使用可愛校服角色！');
+          state.useCamera = false;
+          syncStageModeUI();
           return false;
         }
         try {
@@ -1148,11 +1248,11 @@
           const stream = await navigator.mediaDevices.getUserMedia(constraints);
           state.mediaStream = stream;
           state.cameraReady = true;
+          state.useCamera = true;
           cameraVideo.srcObject = stream;
           await cameraVideo.play();
-          cameraVideo.classList.remove('hidden');
-          cameraFallback.classList.add('hidden');
           updateMirrorUI();
+          syncStageModeUI();
           if (audioCtx) {
             connectMicToAudioGraph();
           }
@@ -1160,9 +1260,9 @@
           return true;
         } catch (err) {
           state.cameraReady = false;
-          cameraFallbackTitle.textContent = '未能開啟鏡頭權限';
-          cameraFallbackDesc.textContent = '請允許瀏覽器使用相機與咪高峰，或者先用「純練習」／模擬畫面體驗錄影流程。';
-          showToast('未授權鏡頭，將以模擬舞台畫面運行');
+          state.useCamera = false;
+          syncStageModeUI();
+          showToast('未開啟鏡頭權限，將以校服公仔角色代打！');
           return false;
         }
       }
@@ -1828,7 +1928,7 @@
         compositeCtx.rect(0, BOT_Y, W, BOT_H);
         compositeCtx.clip();
 
-        if (state.cameraReady && cameraVideo.readyState >= 2) {
+        if (state.useCamera && state.cameraReady && cameraVideo.readyState >= 2) {
           const vw = cameraVideo.videoWidth || 720;
           const vh = cameraVideo.videoHeight || 960;
           const scale = Math.max(W / vw, BOT_H / vh);
@@ -1847,25 +1947,69 @@
             compositeCtx.drawImage(cameraVideo, dx, dy, drawW, drawH);
           }
         } else {
+          // Animated Talking School Mascot Stage (for camera-off / Avatar mode recording!)
           const bgGrad = compositeCtx.createLinearGradient(0, BOT_Y, 0, H);
           bgGrad.addColorStop(0, '#1e293b');
+          bgGrad.addColorStop(0.5, '#1e1b4b');
           bgGrad.addColorStop(1, '#020617');
           compositeCtx.fillStyle = bgGrad;
           compositeCtx.fillRect(0, BOT_Y, W, BOT_H);
 
-          const pulse = 1 + Math.sin(now / 220) * 0.08;
-          compositeCtx.fillStyle = 'rgba(99, 102, 241, 0.2)';
-          compositeCtx.beginPath();
-          compositeCtx.arc(W / 2, BOT_Y + BOT_H / 2 - 40, 110 * pulse, 0, Math.PI * 2);
-          compositeCtx.fill();
+          // Glowing spotlight behind mascot
+          const pulse = 1 + Math.sin(now / 260) * 0.06 + beatBounce * 0.14;
+          const spotGrad = compositeCtx.createRadialGradient(
+            W / 2, BOT_Y + BOT_H / 2 - 20, 20,
+            W / 2, BOT_Y + BOT_H / 2 - 20, 240 * pulse
+          );
+          spotGrad.addColorStop(0, 'rgba(251, 191, 36, 0.32)');
+          spotGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+          compositeCtx.fillStyle = spotGrad;
+          compositeCtx.fillRect(0, BOT_Y, W, BOT_H);
 
-          compositeCtx.fillStyle = '#e2e8f0';
-          compositeCtx.font = '800 30px "Noto Sans TC", sans-serif';
-          compositeCtx.textAlign = 'center';
-          compositeCtx.fillText('質數與合成數 Beat Challenge', W / 2, BOT_Y + BOT_H / 2 - 20);
-          compositeCtx.fillStyle = '#94a3b8';
-          compositeCtx.font = '600 20px "Noto Sans TC", sans-serif';
-          compositeCtx.fillText('（未連接鏡頭・模擬舞台錄影模式）', W / 2, BOT_Y + BOT_H / 2 + 24);
+          // Alternate open/closed mouth frames while talking/revealing on the beat!
+          const role = state.avatarRole === 'boy' ? 'boy' : 'girl';
+          const isMouthTalking = state.phase === 'reveal_beat' || state.phase === 'reveal_intro' || (now < state.avatarSpeakingUntil);
+          const mouthOpenNow = isMouthTalking ? (Math.floor(now / 180) % 2 === 0) : false;
+          const imgKey = mouthOpenNow ? `${role}_open` : `${role}_closed`;
+          const mascotImg = avatarImages[imgKey] || avatarImages[`${role}_open`];
+
+          if (mascotImg && mascotImg.complete && mascotImg.naturalWidth > 0) {
+            const targetH = Math.min(BOT_H - 135, 510);
+            const ratio = mascotImg.naturalWidth / mascotImg.naturalHeight;
+            const drawH = targetH * (1 + beatBounce * 0.06);
+            const drawW = drawH * ratio;
+            const bobY = Math.sin(now / 320) * 8 - beatBounce * 14;
+            const mx = (W - drawW) / 2;
+            const my = BOT_Y + (BOT_H - drawH) / 2 - 18 + bobY;
+
+            compositeCtx.save();
+            compositeCtx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+            compositeCtx.shadowBlur = 24;
+            compositeCtx.shadowOffsetY = 10;
+            compositeCtx.drawImage(mascotImg, mx, my, drawW, drawH);
+            compositeCtx.restore();
+
+            // Speech bubble during beat reveal
+            if (state.avatarSpeechText && (state.phase === 'reveal_beat' || state.phase === 'round_summary')) {
+              compositeCtx.save();
+              compositeCtx.font = '900 30px "Noto Sans TC", "Inter", sans-serif';
+              const bw = Math.max(150, compositeCtx.measureText(state.avatarSpeechText).width + 48);
+              const bh = 54;
+              const bx = (W - bw) / 2;
+              const by = BOT_Y + 26;
+              compositeCtx.fillStyle = '#ffffff';
+              drawRoundedRect(compositeCtx, bx, by, bw, bh, 27);
+              compositeCtx.fill();
+              compositeCtx.strokeStyle = '#f59e0b';
+              compositeCtx.lineWidth = 4;
+              compositeCtx.stroke();
+              compositeCtx.fillStyle = '#0f172a';
+              compositeCtx.textAlign = 'center';
+              compositeCtx.textBaseline = 'middle';
+              compositeCtx.fillText(state.avatarSpeechText, W / 2, by + bh / 2 + 1);
+              compositeCtx.restore();
+            }
+          }
         }
 
         if (state.reelsDeco) {
@@ -2207,6 +2351,7 @@
               state.phaseMessage = `第 ${cardIdx + 1} 張「${num}」：✕（你揀${chosenText}・正解${getClassLabel(expected)}）`;
             }
             pulseBeatLight();
+            pulseAvatarBeat(`${getClassLabel(voiceToSpeak)}！`);
             renderCards();
             updateHUD();
           });
@@ -2275,10 +2420,6 @@
         ensureAudioGraph();
 
         const shouldRecord = withRecording && !state.projectionMode;
-        if (shouldRecord && !state.cameraReady) {
-          await initCamera();
-          connectMicToAudioGraph();
-        }
         if (audioCtx && audioCtx.state === 'suspended') {
           try { await audioCtx.resume(); } catch (_) {}
         }
@@ -2292,12 +2433,15 @@
         state.roundsData = buildAllRounds(state);
         state.roundHistory = [];
         state.currentRoundIdx = 0;
+        state.avatarSpeechText = '';
 
         idleControls.classList.add('hidden');
         quickCamTools.classList.add('hidden');
+        leftStageTools.classList.add('hidden');
         activeControls.classList.remove('hidden');
 
         beginSelectionPhase();
+        syncStageModeUI();
 
         if (shouldRecord) {
           startCompositeRecording();
@@ -2311,13 +2455,16 @@
         state.phase = 'finished';
         state.activeCardIdx = -1;
         state.bigCountdown = '';
+        state.avatarSpeechText = '';
         state.phaseMessage = '挑戰完成！';
         renderCards();
         updateHUD();
+        syncStageModeUI();
 
         activeControls.classList.add('hidden');
         idleControls.classList.remove('hidden');
         quickCamTools.classList.remove('hidden');
+        leftStageTools.classList.remove('hidden');
 
         if (wasRecording) {
           stopCompositeRecording(true);
@@ -2335,13 +2482,16 @@
         state.revealedResults = Array(8).fill(null);
         state.activeCardIdx = -1;
         state.bigCountdown = '';
+        state.avatarSpeechText = '';
         state.roundScore = 0;
         state.phaseMessage = '30 秒內點選每張卡「質數」或「合成數」，再踩拍開牌！';
         activeControls.classList.add('hidden');
         idleControls.classList.remove('hidden');
         quickCamTools.classList.remove('hidden');
+        leftStageTools.classList.remove('hidden');
         renderCards();
         updateHUD();
+        syncStageModeUI();
         showToast('已停止挑戰');
       }
 
@@ -2483,7 +2633,39 @@
       }
 
       // ===================== EVENT LISTENERS =====================
-      enableCameraBtn.addEventListener('click', () => initCamera());
+      enableCameraBtn.addEventListener('click', () => {
+        if (state.useCamera && state.cameraReady) {
+          state.useCamera = false;
+          syncStageModeUI();
+          showToast('已切換為校服公仔角色模式！');
+        } else if (state.cameraReady) {
+          state.useCamera = true;
+          syncStageModeUI();
+          showToast('已切換為前置自拍鏡頭！');
+        } else {
+          initCamera();
+        }
+      });
+
+      chooseGirlBtn.addEventListener('click', () => {
+        state.useCamera = false;
+        state.avatarRole = 'girl';
+        state.voiceGender = 'female';
+        saveLocalPrefs();
+        syncStageModeUI();
+        updateHUD();
+        showToast('已選用「女同學」開口角色（配女聲）');
+      });
+
+      chooseBoyBtn.addEventListener('click', () => {
+        state.useCamera = false;
+        state.avatarRole = 'boy';
+        state.voiceGender = 'male';
+        saveLocalPrefs();
+        syncStageModeUI();
+        updateHUD();
+        showToast('已選用「男同學」開口角色（配男聲）');
+      });
 
       toggleMirrorBtn.addEventListener('click', () => {
         state.isMirrored = !state.isMirrored;
@@ -2761,12 +2943,14 @@
       // ===================== INITIALIZE =====================
       function init() {
         initSchoolLogo();
+        preloadAvatarImages();
         loadLocalPrefs();
         const loadedFromUrl = applyUrlParams();
         state.roundsData = buildAllRounds(state);
         applyProjectionModeUI();
         renderCards();
         updateHUD();
+        syncStageModeUI();
         prefetchAudioFiles();
         if (window.lucide) {
           lucide.createIcons();
